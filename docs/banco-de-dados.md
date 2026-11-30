@@ -1,0 +1,87 @@
+# Banco de dados — explicado em português simples
+
+Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
+
+## Arquivos
+
+| Arquivo | O que faz |
+|---|---|
+| `001_estrutura.sql` | Cria as tabelas |
+| `002_seguranca.sql` | Regras de quem vê e quem altera cada linha |
+| `003_funcoes.sql` | Funções do negócio (finalizar carrinho, confirmar pedido, inadimplência...) |
+| `004_arquivos.sql` | Pasta de fotos e quem pode gravar nela |
+| `005_dados_iniciais.sql` | Categorias e cadastro do administrador |
+
+## Tabelas
+
+### Pessoas e empresas
+| Tabela | Guarda |
+|---|---|
+| `plataforma_admins` | E-mails de quem administra o shopping |
+| `fornecedores` | Confecções/malharias: CNPJ, box no shopping, pedido mínimo, % de comissão, situação |
+| `lojistas` | Lojas compradoras: CNPJ, endereço, afiliado que indicou, limite de crédito, situação |
+| `afiliados` | Ex-guias: código de indicação e % de comissão |
+| `membros` | Liga cada pessoa (login) ao fornecedor ou lojista que ela acessa, como **dono** ou **equipe** |
+
+### Catálogo
+| Tabela | Guarda |
+|---|---|
+| `categorias` | Blusas, Calças, Vestidos... |
+| `produtos` | Referência, nome, descrição, composição, preço e preço promocional |
+| `produto_fotos` | Fotos de cada produto (pode indicar a cor) |
+| `produto_variacoes` | Cada cor × tamanho, com estoque (vazio = sob consulta) |
+| `promocoes` / `promocao_produtos` | Campanhas do shopping ou de um fornecedor |
+
+### Compra
+| Tabela | Guarda |
+|---|---|
+| `condicoes_pagamento` | Formas e prazos que cada fornecedor aceita (para todos ou para um lojista) |
+| `carrinho_itens` | O carrinho do lojista (fica salvo entre celular e computador) |
+| `favoritos` | Produtos favoritos do lojista |
+| `pedido_grupos` | Junta os pedidos que saíram do mesmo carrinho |
+| `pedidos` | Um pedido por fornecedor: situação, pagamento, valores, comissões, rastreio |
+| `pedido_itens` | Peças do pedido (copia nome/cor/tamanho/preço do momento da compra) |
+| `pedido_historico` | Linha do tempo do pedido |
+
+### Financeiro
+| Tabela | Guarda |
+|---|---|
+| `titulos` | Parcelas: contas a pagar do lojista / a receber do fornecedor |
+| `inadimplencias` | Pedidos de garantia ao shopping e a decisão tomada |
+
+## Visões prontas para as telas
+| Visão | Mostra |
+|---|---|
+| `v_titulos` | Títulos com nome do fornecedor/lojista, situação "vencido" e dias de atraso |
+| `v_comissoes_shopping` | Vendas e comissão do shopping por fornecedor e mês |
+| `v_comissoes_afiliados` | Comissão de cada afiliado por fornecedor e mês |
+
+## Funções que o app chama
+| Função | Quem usa | O que faz |
+|---|---|---|
+| `meu_acesso()` | Todos | Diz se a pessoa é admin, fornecedor, lojista e/ou afiliado |
+| `cadastrar_lojista(dados, codigo_afiliado)` | Lojista | Cria o cadastro (pendente) |
+| `finalizar_carrinho(lojista, pagamentos, obs)` | Lojista | Confere tudo e gera um pedido por fornecedor |
+| `repetir_pedido(pedido)` | Lojista | Joga os itens de um pedido antigo no carrinho |
+| `resumo_credito(lojista)` | Lojista / fornecedor / admin | Limite, usado, disponível e pendências |
+| `atualizar_pedido(pedido, status, ...)` | Fornecedor / lojista | Confirma, separa, envia, entrega ou cancela |
+| `buscar_lojista(fornecedor, cnpj)` | Fornecedor | Acha o lojista pelo CNPJ |
+| `pre_cadastrar_lojista(fornecedor, dados)` | Fornecedor | Cadastra um lojista que ainda não está no sistema |
+| `registrar_venda_presencial(...)` | Fornecedor | Registra venda do balcão (garante a cobertura) |
+| `baixar_titulo(titulo, data, valor)` | Fornecedor / admin | Marca a parcela como paga |
+| `registrar_inadimplencia(titulo, obs)` | Fornecedor | Aciona a garantia do shopping |
+| `decidir_inadimplencia(id, decisao, valor, obs)` | Admin | Cobre, recusa ou marca como recuperada |
+| `vincular_membro(email, fornecedor, lojista, papel)` | Admin / dono | Dá acesso a uma pessoa |
+
+## Quem vê o quê (resumo)
+- **Lojista:** só o próprio cadastro, carrinho, pedidos e títulos.
+- **Fornecedor:** só os próprios produtos, pedidos e títulos, e os lojistas que já compraram dele.
+- **Afiliado:** os pedidos e lojistas que ele indicou.
+- **Shopping (admin):** tudo.
+- **Sem login:** só a lista de fornecedores ativos, categorias e promoções (sem preços).
+
+## Como cadastrar o administrador
+No Supabase → SQL Editor, troque o e-mail e rode:
+```sql
+insert into serramoda.plataforma_admins (email, nome) values ('SEU_EMAIL_AQUI', 'Administrador');
+```
