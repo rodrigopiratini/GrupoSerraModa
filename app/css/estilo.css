@@ -1,0 +1,324 @@
+/* =====================================================================
+   GRUPO SERRA MODA — VISUAL DO PORTAL DO LOJISTA
+   ===================================================================== */
+
+
+/* =====================================================================
+   BLOCO 01 — CORES E MEDIDAS (troque aqui para mudar a identidade)
+   ===================================================================== */
+:root {
+  --fundo: #faf7f5;
+  --cartao: #ffffff;
+  --texto: #2b2024;
+  --texto-suave: #7a6d70;
+  --linha: #ece4df;
+  --marca: #2b2024;
+  --destaque: #c8794f;
+  --destaque-escuro: #a65f39;
+  --ok: #2e7d4f;
+  --alerta: #b7791f;
+  --erro: #c0392b;
+  --info: #2f6690;
+  --raio: 12px;
+  --sombra: 0 1px 3px rgba(43, 32, 36, .08), 0 4px 16px rgba(43, 32, 36, .05);
+  --topo-altura: 64px;
+}
+
+
+/* =====================================================================
+   BLOCO 02 — BASE
+   ===================================================================== */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fundo); color: var(--texto); font-size: 15px; line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.2rem; } h3 { font-size: 1.05rem; }
+img { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8;
+      stroke-linecap: round; stroke-linejoin: round; }
+.suave { color: var(--texto-suave); }
+.pequeno { font-size: .85rem; }
+.direita { text-align: right; }
+.centro { text-align: center; }
+.linha-flex { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.espaco { flex: 1; }
+.mt { margin-top: 1rem; } .mb { margin-bottom: 1rem; }
+
+
+/* =====================================================================
+   BLOCO 03 — TOPO E MENUS
+   ===================================================================== */
+.topo {
+  position: sticky; top: 0; z-index: 20; height: var(--topo-altura);
+  display: flex; align-items: center; gap: 1rem; padding: 0 1rem;
+  background: var(--marca); color: #fff;
+}
+.marca { display: flex; align-items: center; gap: .5rem; text-decoration: none; }
+.marca img { width: 36px; height: 36px; }
+.marca span { display: flex; flex-direction: column; line-height: 1.05; }
+.marca small { color: #d9c4b8; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+.busca-topo { flex: 1; max-width: 480px; }
+.busca-topo input {
+  width: 100%; border: 0; border-radius: 999px; padding: .6rem 1rem; font-size: .95rem;
+  background: rgba(255,255,255,.12); color: #fff;
+}
+.busca-topo input::placeholder { color: #cdbcb3; }
+.menu-topo { display: flex; gap: .25rem; }
+.menu-topo a { text-decoration: none; padding: .45rem .75rem; border-radius: 8px; color: #e8dcd5; }
+.menu-topo a.ativo, .menu-topo a:hover { background: rgba(255,255,255,.12); color: #fff; }
+.botao-carrinho { position: relative; padding: .4rem; color: #fff; }
+.botao-carrinho svg { width: 26px; height: 26px; }
+.bolinha {
+  position: absolute; top: -2px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 999px; background: var(--destaque); color: #fff; font-size: .72rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.menu-baixo {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: none;
+  background: #fff; border-top: 1px solid var(--linha);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.menu-baixo a {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: .45rem 0 .4rem; font-size: .7rem; text-decoration: none; color: var(--texto-suave);
+}
+.menu-baixo a.ativo { color: var(--destaque-escuro); font-weight: 600; }
+.faixa { padding: .65rem 1rem; text-align: center; font-size: .9rem; background: #fff4e0; color: #7a4d0b;
+         border-bottom: 1px solid #f1dcb3; }
+.faixa.erro { background: #fdecea; color: #8a2419; border-color: #f5c6c0; }
+
+
+/* =====================================================================
+   BLOCO 04 — ÁREA DAS TELAS, CARTÕES, BOTÕES E FORMULÁRIOS
+   ===================================================================== */
+.tela { max-width: 1180px; margin: 0 auto; padding: 1.25rem 1rem 6rem; }
+.cartao { background: var(--cartao); border-radius: var(--raio); box-shadow: var(--sombra); padding: 1rem; }
+.cartao + .cartao { margin-top: 1rem; }
+.titulo-tela { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.titulo-tela h1 { margin: 0; }
+.voltar { text-decoration: none; color: var(--texto-suave); font-size: .9rem; }
+
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  border: 0; border-radius: 10px; padding: .7rem 1.1rem; font-size: .95rem; font-weight: 600;
+  cursor: pointer; text-decoration: none; background: var(--destaque); color: #fff;
+  transition: background .15s;
+}
+.botao:hover { background: var(--destaque-escuro); }
+.botao:disabled { opacity: .5; cursor: not-allowed; }
+.botao.secundario { background: #f1ebe7; color: var(--texto); }
+.botao.secundario:hover { background: #e7ddd7; }
+.botao.perigo { background: #fdecea; color: var(--erro); }
+.botao.largo { width: 100%; }
+.botao.pequeno { padding: .4rem .7rem; font-size: .85rem; }
+.link { background: none; border: 0; color: var(--destaque-escuro); cursor: pointer; padding: 0;
+        font-size: inherit; text-decoration: underline; }
+
+.campo { display: flex; flex-direction: column; gap: .3rem; margin-bottom: .85rem; }
+.campo label { font-size: .85rem; font-weight: 600; color: var(--texto-suave); }
+.campo input, .campo select, .campo textarea, .entrada {
+  width: 100%; border: 1px solid var(--linha); border-radius: 10px; padding: .65rem .8rem;
+  font-size: 1rem; background: #fff; color: var(--texto); font-family: inherit;
+}
+.campo input:focus, .campo select:focus, .campo textarea:focus, .entrada:focus {
+  outline: 2px solid var(--destaque); outline-offset: -1px; border-color: transparent;
+}
+.grade-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 1rem; }
+.grade-campos .inteiro { grid-column: 1 / -1; }
+
+.etiqueta { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .75rem;
+            font-weight: 600; background: #f1ebe7; color: var(--texto); white-space: nowrap; }
+.etiqueta.ok { background: #e3f3ea; color: var(--ok); }
+.etiqueta.alerta { background: #fff4e0; color: var(--alerta); }
+.etiqueta.erro { background: #fdecea; color: var(--erro); }
+.etiqueta.info { background: #e6eff6; color: var(--info); }
+
+.chips { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .25rem; margin-bottom: 1rem;
+         scrollbar-width: none; }
+.chip { flex: none; border: 1px solid var(--linha); background: #fff; border-radius: 999px;
+        padding: .4rem .85rem; font-size: .88rem; cursor: pointer; text-decoration: none; }
+.chip.ativo { background: var(--marca); color: #fff; border-color: var(--marca); }
+
+.vazio { text-align: center; padding: 3rem 1rem; color: var(--texto-suave); }
+.vazio svg { width: 48px; height: 48px; margin-bottom: .5rem; }
+
+
+/* =====================================================================
+   BLOCO 05 — VITRINE (produtos, fornecedores, promoções)
+   ===================================================================== */
+.secao { margin: 1.75rem 0 .75rem; display: flex; align-items: baseline; gap: 1rem; }
+.secao h2 { margin: 0; }
+.secao a { font-size: .9rem; color: var(--destaque-escuro); }
+.grade-produtos { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 1rem; }
+.produto-card { background: #fff; border-radius: var(--raio); overflow: hidden; box-shadow: var(--sombra);
+                text-decoration: none; display: flex; flex-direction: column; }
+.produto-card .foto { aspect-ratio: 3/4; }
+.produto-card .info { padding: .6rem .7rem .8rem; display: flex; flex-direction: column; gap: .15rem; }
+.produto-card .nome { font-size: .9rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+                      overflow: hidden; }
+.produto-card .forn { font-size: .75rem; color: var(--texto-suave); }
+.preco { font-weight: 700; font-size: 1.05rem; }
+.preco del { color: var(--texto-suave); font-weight: 400; font-size: .85rem; margin-right: .3rem; }
+.foto { width: 100%; background: #f1ebe7; object-fit: cover; }
+.foto-vazia { display: flex; align-items: center; justify-content: center; color: #b9a79e;
+              font-weight: 700; font-size: 1.6rem; letter-spacing: .05em;
+              background: linear-gradient(135deg, #f3e6dc, #e7d6cb); }
+
+.grade-fornecedores { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; }
+.fornecedor-card { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: .9rem;
+                   text-decoration: none; display: flex; flex-direction: column; align-items: center;
+                   text-align: center; gap: .4rem; }
+.fornecedor-card .logo { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; }
+.fornecedor-card .logo .foto { height: 100%; }
+.fornecedor-card .foto-vazia { font-size: 1.1rem; }
+
+.promos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(280px, 1fr); gap: 1rem;
+          overflow-x: auto; scrollbar-width: none; }
+.promo { border-radius: var(--raio); overflow: hidden; min-height: 140px; color: #fff; padding: 1.25rem;
+         display: flex; flex-direction: column; justify-content: flex-end; text-decoration: none;
+         background: linear-gradient(135deg, var(--marca), #5a3a45) center/cover; }
+.promo h3 { font-size: 1.25rem; margin: 0; }
+.promo .desconto { font-size: .85rem; background: var(--destaque); align-self: flex-start;
+                   padding: .2rem .6rem; border-radius: 999px; margin-bottom: .5rem; font-weight: 700; }
+
+
+/* =====================================================================
+   BLOCO 06 — PÁGINA DO PRODUTO E GRADE DE QUANTIDADES
+   ===================================================================== */
+.produto-pagina { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
+.galeria .principal { border-radius: var(--raio); overflow: hidden; aspect-ratio: 3/4; }
+.galeria .principal .foto { height: 100%; }
+.galeria .miniaturas { display: flex; gap: .5rem; margin-top: .5rem; overflow-x: auto; }
+.galeria .miniaturas button { border: 2px solid transparent; padding: 0; border-radius: 8px; overflow: hidden;
+                              width: 64px; flex: none; cursor: pointer; background: none; }
+.galeria .miniaturas button.ativo { border-color: var(--destaque); }
+.galeria .miniaturas .foto { aspect-ratio: 3/4; }
+.grade-qtd { width: 100%; border-collapse: collapse; margin: .5rem 0 1rem; }
+.grade-qtd th, .grade-qtd td { padding: .35rem; text-align: center; border-bottom: 1px solid var(--linha); }
+.grade-qtd th:first-child, .grade-qtd td:first-child { text-align: left; font-weight: 600; }
+.grade-qtd input { width: 58px; text-align: center; padding: .4rem; border: 1px solid var(--linha);
+                   border-radius: 8px; font-size: 1rem; }
+.grade-qtd input:disabled { background: #f6f2ef; }
+.grade-qtd .estoque { display: block; font-size: .7rem; color: var(--texto-suave); }
+.favorito { background: none; border: 0; cursor: pointer; color: var(--texto-suave); padding: .25rem; }
+.favorito.ativo { color: var(--erro); }
+.favorito.ativo svg { fill: currentColor; }
+.info-fornecedor { display: flex; gap: .75rem; align-items: center; padding: .75rem; border-radius: 10px;
+                   background: #f6f2ef; text-decoration: none; margin: 1rem 0; }
+
+
+/* =====================================================================
+   BLOCO 07 — CARRINHO
+   ===================================================================== */
+.carrinho-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.25rem; align-items: start; }
+.grupo-forn h2 { display: flex; gap: .5rem; align-items: center; }
+.item-carrinho { display: grid; grid-template-columns: 56px 1fr auto; gap: .75rem; align-items: center;
+                 padding: .6rem 0; border-bottom: 1px solid var(--linha); }
+.item-carrinho .foto { aspect-ratio: 3/4; border-radius: 6px; }
+.qtd { display: inline-flex; align-items: center; border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; }
+.qtd button { border: 0; background: #f6f2ef; width: 32px; height: 32px; cursor: pointer; font-size: 1.1rem; }
+.qtd input { width: 46px; border: 0; text-align: center; font-size: .95rem; height: 32px; }
+.barra { height: 6px; background: #f1ebe7; border-radius: 999px; overflow: hidden; margin: .35rem 0; }
+.barra span { display: block; height: 100%; background: var(--destaque); }
+.opcoes-pagto { display: grid; gap: .4rem; margin-top: .5rem; }
+.opcao-pagto { display: flex; gap: .6rem; align-items: center; border: 1px solid var(--linha); border-radius: 10px;
+               padding: .55rem .75rem; cursor: pointer; }
+.opcao-pagto:has(input:checked) { border-color: var(--destaque); background: #fdf6f1; }
+.opcao-pagto.desabilitada { opacity: .5; cursor: not-allowed; }
+.resumo { position: sticky; top: calc(var(--topo-altura) + 1rem); }
+.resumo .linha-total { display: flex; justify-content: space-between; padding: .3rem 0; }
+.resumo .linha-total.forte { font-weight: 700; font-size: 1.15rem; border-top: 1px solid var(--linha);
+                             margin-top: .4rem; padding-top: .6rem; }
+
+
+/* =====================================================================
+   BLOCO 08 — PEDIDOS, TÍTULOS E LINHA DO TEMPO
+   ===================================================================== */
+.lista { display: grid; gap: .75rem; }
+.pedido-card { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; text-decoration: none; }
+.pedido-card .numero { font-weight: 700; }
+.tabela { width: 100%; border-collapse: collapse; }
+.tabela th, .tabela td { padding: .55rem .5rem; border-bottom: 1px solid var(--linha); text-align: left;
+                         vertical-align: top; }
+.tabela th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave); }
+.tabela td.num, .tabela th.num { text-align: right; white-space: nowrap; }
+.rolagem { overflow-x: auto; }
+.linha-tempo { list-style: none; padding: 0; margin: 0; }
+.linha-tempo li { position: relative; padding: 0 0 1rem 1.4rem; }
+.linha-tempo li::before { content: ""; position: absolute; left: 0; top: .35rem; width: 10px; height: 10px;
+                          border-radius: 50%; background: var(--destaque); }
+.linha-tempo li::after { content: ""; position: absolute; left: 4px; top: 1rem; bottom: 0; width: 2px;
+                         background: var(--linha); }
+.linha-tempo li:last-child::after { display: none; }
+.passos { display: flex; gap: .25rem; margin: .5rem 0 1rem; }
+.passos span { flex: 1; height: 6px; border-radius: 999px; background: #f1ebe7; }
+.passos span.feito { background: var(--destaque); }
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.indicador { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: .9rem 1rem; }
+.indicador small { color: var(--texto-suave); display: block; }
+.indicador b { font-size: 1.3rem; }
+.indicador.erro b { color: var(--erro); }
+.indicador.ok b { color: var(--ok); }
+
+
+/* =====================================================================
+   BLOCO 09 — TELA DE ENTRADA (login / cadastro)
+   ===================================================================== */
+.entrada-pagina { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
+.entrada-lado { background: linear-gradient(160deg, var(--marca), #4b2f39); color: #fff; padding: 3rem;
+                display: flex; flex-direction: column; justify-content: center; }
+.entrada-lado h1 { font-size: 2.2rem; }
+.entrada-lado ul { padding-left: 1.1rem; color: #ead9cf; }
+.entrada-lado li { margin: .4rem 0; }
+.entrada-form { display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
+.entrada-form .cartao { width: 100%; max-width: 400px; padding: 1.75rem; }
+.abas { display: flex; background: #f1ebe7; border-radius: 10px; padding: 4px; margin-bottom: 1.25rem; }
+.abas button { flex: 1; border: 0; background: none; padding: .55rem; border-radius: 8px; cursor: pointer;
+               font-weight: 600; color: var(--texto-suave); }
+.abas button.ativo { background: #fff; color: var(--texto); box-shadow: var(--sombra); }
+body.sem-menu .tela { max-width: none; padding: 0; }
+
+
+/* =====================================================================
+   BLOCO 10 — AVISOS RÁPIDOS, CARREGANDO E JANELA
+   ===================================================================== */
+.avisos { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 50;
+          display: flex; flex-direction: column; gap: .5rem; width: min(92vw, 420px); }
+.aviso { background: var(--texto); color: #fff; padding: .75rem 1rem; border-radius: 10px;
+         box-shadow: var(--sombra); font-size: .92rem; animation: surgir .2s ease-out; }
+.aviso.erro { background: var(--erro); }
+.aviso.ok { background: var(--ok); }
+@keyframes surgir { from { opacity: 0; transform: translateY(8px); } }
+.spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--linha);
+           border-top-color: var(--destaque); animation: girar .8s linear infinite; display: inline-block; }
+@keyframes girar { to { transform: rotate(360deg); } }
+.carregando-pagina { display: flex; justify-content: center; padding: 4rem 0; }
+.janela-fundo { position: fixed; inset: 0; background: rgba(43,32,36,.45); z-index: 60;
+                display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.janela { background: #fff; border-radius: var(--raio); padding: 1.25rem; width: min(100%, 440px);
+          max-height: 90vh; overflow: auto; }
+
+
+/* =====================================================================
+   BLOCO 11 — CELULAR
+   ===================================================================== */
+@media (max-width: 860px) {
+  .menu-topo { display: none; }
+  .menu-baixo:not([hidden]) { display: flex; }
+  .topo { gap: .6rem; padding: 0 .75rem; }
+  .marca span { display: none; }
+  .produto-pagina, .carrinho-layout { grid-template-columns: 1fr; }
+  .resumo { position: static; }
+  .entrada-pagina { grid-template-columns: 1fr; }
+  .entrada-lado { padding: 2rem 1.25rem; }
+  .entrada-lado h1 { font-size: 1.6rem; }
+  .entrada-lado ul { display: none; }
+  .grade-produtos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .tela { padding: 1rem .75rem 6rem; }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Serra Moda Atacado",
+  "short_name": "Serra Moda",
+  "start_url": "./#/inicio",
+  "display": "standalone",
+  "background_color": "#faf7f5",
+  "theme_color": "#2b2024",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

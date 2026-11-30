@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <!-- ================================================================
+       GRUPO SERRA MODA — PORTAL DO LOJISTA
+       Página base. As telas são montadas pelos arquivos da pasta js/.
+       ================================================================ -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2b2024">
+  <title>Serra Moda Atacado</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <!-- BLOCO 01 — TOPO -->
+  <header id="topo" class="topo" hidden>
+    <a href="#/inicio" class="marca">
+      <img src="icone.svg" alt="">
+      <span><b>Serra Moda</b><small>Atacado</small></span>
+    </a>
+    <form id="busca-topo" class="busca-topo" role="search">
+      <input type="search" name="q" placeholder="Buscar produto ou referência" autocomplete="off">
+    </form>
+    <nav class="menu-topo">
+      <a href="#/inicio" data-rota="inicio">Início</a>
+      <a href="#/catalogo" data-rota="catalogo">Catálogo</a>
+      <a href="#/pedidos" data-rota="pedidos">Pedidos</a>
+      <a href="#/financeiro" data-rota="financeiro">Financeiro</a>
+      <a href="#/conta" data-rota="conta">Conta</a>
+    </nav>
+    <a href="#/carrinho" class="botao-carrinho" aria-label="Carrinho">
+      <svg viewBox="0 0 24 24"><path d="M6 6h15l-1.5 9h-12zM6 6 5 3H2M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm9 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg>
+      <span id="carrinho-qtd" class="bolinha" hidden>0</span>
+    </a>
+  </header>
+
+  <!-- BLOCO 02 — FAIXA DE AVISO (cadastro em análise, bloqueios) -->
+  <div id="faixa" class="faixa" hidden></div>
+
+  <!-- BLOCO 03 — ÁREA DAS TELAS -->
+  <main id="tela" class="tela">
+    <div class="carregando-pagina"><span class="spinner"></span></div>
+  </main>
+
+  <!-- BLOCO 04 — MENU INFERIOR (celular) -->
+  <nav id="menu-baixo" class="menu-baixo" hidden>
+    <a href="#/inicio" data-rota="inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
+    <a href="#/catalogo" data-rota="catalogo"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>Catálogo</a>
+    <a href="#/pedidos" data-rota="pedidos"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>Pedidos</a>
+    <a href="#/financeiro" data-rota="financeiro"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 10h18M7 15h3"/></svg>Financeiro</a>
+    <a href="#/conta" data-rota="conta"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0"/></svg>Conta</a>
+  </nav>
+
+  <!-- BLOCO 05 — AVISOS RÁPIDOS -->
+  <div id="avisos" class="avisos" aria-live="polite"></div>
+
+  <!-- BLOCO 06 — SCRIPTS (a ordem importa) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/base.js"></script>
+  <script src="js/acesso.js"></script>
+  <script src="js/catalogo.js"></script>
+  <script src="js/carrinho.js"></script>
+  <script src="js/pedidos.js"></script>
+  <script src="js/financeiro.js"></script>
+  <script src="js/conta.js"></script>
+  <script src="js/iniciar.js"></script>
+</body>
+</html>
