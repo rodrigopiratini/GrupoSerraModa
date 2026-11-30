@@ -167,7 +167,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .preco del { color: var(--texto-suave); font-weight: 400; font-size: .85rem; margin-right: .3rem; }
 .foto { width: 100%; background: #f1ebe7; object-fit: cover; }
 .foto-vazia { display: flex; align-items: center; justify-content: center; color: #b9a79e;
-              font-weight: 700; font-size: 1.6rem; letter-spacing: .05em;
+              font-weight: 700; font-size: 1.6rem; letter-spacing: .05em; text-decoration: none;
               background: linear-gradient(135deg, #f3e6dc, #e7d6cb); }
 
 .grade-fornecedores { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; }
@@ -311,6 +311,7 @@ body.sem-menu .tela { max-width: none; padding: 0; }
 @media (max-width: 860px) {
   .menu-topo { display: none; }
   .menu-baixo:not([hidden]) { display: flex; }
+  .galeria .principal { aspect-ratio: auto; height: 52vh; }
   .topo { gap: .6rem; padding: 0 .75rem; }
   .marca span { display: none; }
   .produto-pagina, .carrinho-layout { grid-template-columns: 1fr; }

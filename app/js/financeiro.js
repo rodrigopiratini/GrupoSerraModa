@@ -28,7 +28,7 @@ SM.rota('financeiro', async (tela, _p, busca) => {
   ]);
 
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  const em30 = new Date(hoje); em30.setDate(em30.getDate() + 30);
+  const em30 = new Date(hoje); em30.setDate(em30.getDate() + 30); em30.setHours(23, 59, 59, 999);
   const soma = (lista) => lista.reduce((s, t) => s + Number(t.valor), 0);
   const abertos = titulos.filter(SM.filtrosTitulo.abertos[1]);
   const vencidos = titulos.filter(SM.filtrosTitulo.vencidos[1]);

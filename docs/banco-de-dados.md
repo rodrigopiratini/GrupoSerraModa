@@ -80,8 +80,5 @@ Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
 - **Shopping (admin):** tudo.
 - **Sem login:** só a lista de fornecedores ativos, categorias e promoções (sem preços).
 
-## Como cadastrar o administrador
-No Supabase → SQL Editor, troque o e-mail e rode:
-```sql
-insert into serramoda.plataforma_admins (email, nome) values ('SEU_EMAIL_AQUI', 'Administrador');
-```
+## Administradores do shopping
+Ficam na tabela `plataforma_admins` (um e-mail por linha).

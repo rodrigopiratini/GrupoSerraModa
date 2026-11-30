@@ -13,10 +13,3 @@ insert into serramoda.categorias (nome, ordem) values
   ('Moda Íntima', 14), ('Plus Size', 15), ('Masculino', 16), ('Infantil', 17),
   ('Acessórios', 18)
 on conflict (nome) do nothing;
-
-
--- =====================================================================
--- BLOCO 02 — ADMINISTRADOR DO SHOPPING
--- =====================================================================
--- Troque o e-mail abaixo pelo seu e rode só este bloco:
--- insert into serramoda.plataforma_admins (email, nome) values ('SEU_EMAIL_AQUI', 'Administrador');

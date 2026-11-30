@@ -232,4 +232,9 @@ SM.mostrarTela = async () => {
     '<button class="botao secundario" onclick="SM.mostrarTela()">Tentar de novo</button>'); }
 };
 
-window.addEventListener('hashchange', SM.mostrarTela);
+window.addEventListener('hashchange', () => {
+  // Ao trocar de tela: some com avisos de erro antigos e limpa a busca fora do catálogo
+  SM.$$('.aviso.erro').forEach((a) => a.remove());
+  if (SM.lerEndereco().nome !== 'catalogo') SM.$('#busca-topo input').value = '';
+  SM.mostrarTela();
+});
