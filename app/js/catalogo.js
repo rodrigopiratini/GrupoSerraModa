@@ -93,7 +93,7 @@ SM.rota('inicio', async (tela) => {
       <div class="c4"><div class="cartao-pontos">
         <small>Serra Pontos • nível ${SM.esc(pontos.nivel)}</small>
         <b style="font-size:1.6rem">${SM.reais(pontos.saldo)}</b>
-        <small>de cashback para usar nas próximas compras</small>
+        <small>de cashback em ${pontos.marcas} marca(s) • cada marca vale nas compras dela • <a href="#/cashback" style="color:#fff">ver por marca</a></small>
         ${pontos.proximo ? `<div class="barra"><span style="width:${prox}%"></span></div>
           <small>Faltam ${SM.reais(pontos.proximo - pontos.compras_12m)} em compras para o nível ${pontos.nivel === 'Bronze' ? 'Prata' : 'Ouro'}</small>` : '<small>Você está no nível máximo!</small>'}
       </div></div>
@@ -236,7 +236,7 @@ SM.rota('produto', async (tela, id) => {
   const lojista = SM.estado.lojista.id;
   const p = await SM.q(SM.db.from('produtos')
     .select('*,categorias(nome),produto_fotos(url,ordem,cor),produto_variacoes(id,cor,tamanho,estoque,ativo),'
-      + 'fornecedores(id,nome_fantasia,logo_url,localizacao,pedido_minimo_valor,pedido_minimo_pecas)')
+      + 'fornecedores(id,nome_fantasia,logo_url,localizacao,pedido_minimo_valor,pedido_minimo_pecas,cashback_pct)')
     .eq('id', id).single());
   const variacoes = p.produto_variacoes || [];
   const [noCarrinho, fav] = await Promise.all([
@@ -244,6 +244,7 @@ SM.rota('produto', async (tela, id) => {
       .eq('lojista_id', lojista).in('variacao_id', variacoes.map((v) => v.id))) : [],
     SM.q(SM.db.from('favoritos').select('produto_id').eq('lojista_id', lojista).eq('produto_id', id)),
   ]);
+  const cashMarca = Number(await SM.q(SM.db.rpc('saldo_cashback', { p_lojista: lojista, p_fornecedor: p.fornecedor_id })) || 0);
   const qtdAtual = Object.fromEntries(noCarrinho.map((c) => [c.variacao_id, c.quantidade]));
   const fotos = (p.produto_fotos || []).sort((a, b) => a.ordem - b.ordem);
   const f = p.fornecedores;
@@ -287,7 +288,9 @@ SM.rota('produto', async (tela, id) => {
         <a class="info-fornecedor" href="#/fornecedor/${f.id}">
           <div style="width:44px;height:44px;border-radius:50%;overflow:hidden">${SM.foto(f.logo_url, f.nome_fantasia)}</div>
           <div><b>${SM.esc(f.nome_fantasia)}</b><br>
-          <span class="pequeno suave">${minimo ? `Pedido mínimo: ${minimo}` : 'Sem pedido mínimo'}</span></div>
+          <span class="pequeno suave">${minimo ? `Pedido mínimo: ${minimo}` : 'Sem pedido mínimo'}
+            • cashback de ${Number(f.cashback_pct ?? 1).toLocaleString('pt-BR')}%</span>
+          ${cashMarca > 0 ? `<br><span class="etiqueta ok">Você tem ${SM.reais(cashMarca)} de cashback nesta marca</span>` : ''}</div>
         </a>
 
         ${variacoes.length ? `
@@ -396,6 +399,7 @@ SM.rota('fornecedor', async (tela, id) => {
       .order('destaque', { ascending: false }).order('criado_em', { ascending: false }).limit(200)),
     SM.q(SM.db.from('promocoes').select('titulo,descricao,desconto_pct').eq('fornecedor_id', id).eq('ativo', true)),
   ]);
+  const cashMarca = Number(await SM.q(SM.db.rpc('saldo_cashback', { p_lojista: SM.estado.lojista.id, p_fornecedor: id })) || 0);
   const whats = SM.linkWhats(f.whatsapp, `Olá! Sou da loja ${SM.estado.lojista.nome_fantasia} (Serra Moda Atacado).`);
   const minimo = [
     Number(f.pedido_minimo_valor) > 0 ? SM.reais(f.pedido_minimo_valor) : null,
@@ -421,6 +425,8 @@ SM.rota('fornecedor', async (tela, id) => {
       <div class="linha-flex pequeno">
         <span class="etiqueta">${minimo ? `Pedido mínimo: ${minimo}` : 'Sem pedido mínimo'}</span>
         <span class="etiqueta ok">Compra garantida pelo shopping</span>
+        ${Number(f.cashback_pct) > 0 ? `<span class="etiqueta info">Cashback de ${Number(f.cashback_pct).toLocaleString('pt-BR')}% nas compras entregues</span>` : ''}
+        ${cashMarca > 0 ? `<span class="etiqueta ok">Seu saldo aqui: ${SM.reais(cashMarca)}</span>` : ''}
         ${promos.map((p) => `<span class="etiqueta alerta">${SM.esc(p.titulo)}${p.desconto_pct ? ` • até ${Number(p.desconto_pct)}% OFF` : ''}</span>`).join('')}
       </div>
     </div>

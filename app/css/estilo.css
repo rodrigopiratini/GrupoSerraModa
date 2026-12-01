@@ -514,3 +514,5 @@ svg.grafico { width: 100%; height: auto; stroke: none; fill: none; }
 .modo-arrastar .zona-cancelar.sobre { background: #f9d3ce; border-color: var(--erro); }
 @media (max-width: 860px) { .kanban { grid-template-columns: repeat(5, 230px); } }
 .pedido-mini a { text-decoration: none; }
+.cashback-uso { display: flex; gap: .6rem; align-items: flex-start; background: #e3f3ea; border-radius: 10px; padding: .6rem .75rem; margin-top: .75rem; cursor: pointer; font-size: .92rem; }
+.cashback-uso input { margin-top: .2rem; accent-color: var(--ok); }

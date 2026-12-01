@@ -98,7 +98,7 @@ O login de demonstração tem os **três papéis ao mesmo tempo**. No topo da te
 | **Preço sugerido** (produto) | Preço de atacado × markup, arredondado para terminar em **,90**. |
 | **Lucro por peça** | Preço sugerido − preço de atacado. |
 | **Lucro bruto do pedido** (carrinho) | Total do carrinho × (markup − 1). |
-| **Serra Pontos** (cashback) | **1%** do valor dos pedidos **entregues**. Níveis pelas compras dos últimos 12 meses: Bronze (até R$ 15 mil), Prata (a partir de R$ 15 mil), Ouro (a partir de R$ 50 mil). ⚠️ *Por enquanto só exibe o saldo; o resgate ainda não existe.* |
+| **Cashback (Serra Pontos)** | **Pago pela marca.** Cada marca define seu % (padrão **1%**). Quando um pedido é **entregue**, o lojista ganha cashback **daquela marca**, sobre os produtos (sem frete). O saldo de cada marca **só pode ser usado nas compras da mesma marca**: no carrinho, "Usar meu cashback desta marca" vira desconto no pedido dela. Pedido cancelado devolve o cashback usado. Níveis pelas compras dos últimos 12 meses: Bronze (até R$ 15 mil), Prata (a partir de R$ 15 mil), Ouro (a partir de R$ 50 mil). |
 | **Economia vs. guia** (fornecedor) | Vendas do mês × 13% − comissão do shopping − estimativa de 2% de afiliado. |
 | **Economia gerada** (shopping) | Vendas de 12 meses × 13% − comissões reais do shopping − comissões reais dos afiliados. |
 | **Receita de mídia** | Valor por dia do anúncio × dias em que ficou no ar no mês. |

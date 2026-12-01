@@ -74,22 +74,24 @@ SM.rota('a/fornecedores', async (tela) => {
   const vendas = Object.fromEntries(painel.top_fornecedores.map((x) => [x.id, x]));
   tela.innerHTML = `${SM.cabecalho('Fornecedores', `${forns.length} marcas no shopping`)}
     <div class="cartao rolagem"><table class="tabela">
-      <thead><tr><th></th><th>Marca</th><th>Local</th><th class="num">Produtos</th><th class="num">Vendas 90d</th><th>Plano</th><th>Comissão</th><th>Situação</th><th></th></tr></thead>
+      <thead><tr><th></th><th>Marca</th><th>Local</th><th class="num">Produtos</th><th class="num">Vendas 90d</th><th>Plano</th><th>Comissão</th><th>Cashback</th><th>Situação</th><th></th></tr></thead>
       <tbody>${forns.map((f) => `<tr><td><div class="avatar">${SM.foto(f.logo_url, f.nome_fantasia)}</div></td>
         <td><b>${SM.esc(f.nome_fantasia)}</b><br><span class="pequeno suave">${SM.esc(f.razao_social || '')}</span></td><td class="pequeno">${SM.esc(f.localizacao || '')}</td>
         <td class="num">${f.produtos?.[0]?.count ?? 0}</td><td class="num">${vendas[f.id] ? SM.compacto(vendas[f.id].valor) : '—'}</td>
         <td><select class="entrada" data-plano="${f.id}" style="width:auto;padding:.3rem .5rem"><option value="basico">Básico</option>
           <option value="premium" ${f.plano === 'premium' ? 'selected' : ''}>Premium</option></select></td>
         <td><input class="entrada" type="number" step="0.5" min="0" max="20" data-comissao="${f.id}" value="${Number(f.comissao_pct)}" style="width:80px;padding:.3rem .5rem"> %</td>
+        <td><input class="entrada" type="number" step="0.5" min="0" max="10" data-cashback="${f.id}" value="${Number(f.cashback_pct ?? 1)}" style="width:80px;padding:.3rem .5rem"> %</td>
         <td><select class="entrada" data-sit="${f.id}" style="width:auto;padding:.3rem .5rem">${['pendente', 'ativo', 'suspenso'].map((s) => `<option ${s === f.situacao ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
         <td><a class="botao secundario pequeno" href="#/fornecedor/${f.id}">Vitrine</a></td></tr>`).join('')}</tbody></table></div>
-    <p class="pequeno suave">Mudanças de plano, comissão e situação são salvas na hora. A comissão vale para os próximos pedidos.</p>`;
+    <p class="pequeno suave">Mudanças de plano, comissão, cashback e situação são salvas na hora e valem para os próximos pedidos. O cashback é pago pela própria marca.</p>`;
   const salvar = async (id, campo, valor) => {
     try { await SM.q(SM.db.from('fornecedores').update({ [campo]: valor }).eq('id', id)); SM.aviso('Salvo!', 'ok'); } catch (e) { SM.erro(e); }
   };
   SM.$$('[data-plano]', tela).forEach((s) => s.addEventListener('change', () => salvar(s.dataset.plano, 'plano', s.value)));
   SM.$$('[data-comissao]', tela).forEach((s) => s.addEventListener('change', () => salvar(s.dataset.comissao, 'comissao_pct', Number(s.value))));
   SM.$$('[data-sit]', tela).forEach((s) => s.addEventListener('change', () => salvar(s.dataset.sit, 'situacao', s.value)));
+  SM.$$('[data-cashback]', tela).forEach((s) => s.addEventListener('change', () => salvar(s.dataset.cashback, 'cashback_pct', Number(s.value))));
 });
 
 

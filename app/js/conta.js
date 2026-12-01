@@ -140,3 +140,41 @@ SM.rota('visita', async (tela) => {
     });
   });
 });
+
+
+/* =====================================================================
+   BLOCO 03 — MEU CASHBACK (saldo por marca; cada marca paga o seu)
+   ===================================================================== */
+SM.rota('cashback', async (tela) => {
+  const l = SM.estado.lojista;
+  const [saldos, extrato, pontos] = await Promise.all([
+    SM.q(SM.db.from('v_cashback_saldos').select('*').eq('lojista_id', l.id).order('saldo', { ascending: false })),
+    SM.q(SM.db.from('cashback_movimentos').select('tipo,valor,descricao,criado_em,fornecedores(nome_fantasia)')
+      .eq('lojista_id', l.id).order('criado_em', { ascending: false }).limit(30)),
+    SM.q(SM.db.rpc('serra_pontos', { p_lojista: l.id })),
+  ]);
+  const nomes = { credito: ['Ganhou', 'ok'], uso: ['Usou', 'info'], estorno: ['Devolvido', 'alerta'], ajuste: ['Ajuste', ''] };
+  tela.innerHTML = `${SM.cabecalho('Meu cashback', 'Cada marca devolve uma parte das suas compras entregues. O saldo de cada marca vale nas compras dela.')}
+    <div class="indicadores quatro">
+      ${SM.indicador('Saldo total', SM.reais(pontos.saldo), `em ${pontos.marcas} marca(s)`, 'destaque')}
+      ${SM.indicador('Nível', pontos.nivel, pontos.proximo ? `faltam ${SM.reais(pontos.proximo - pontos.compras_12m)} para o próximo` : 'nível máximo')}
+      ${SM.indicador('Já ganhou', SM.reais(saldos.reduce((s, x) => s + Number(x.ganho || 0), 0)))}
+      ${SM.indicador('Já usou', SM.reais(saldos.reduce((s, x) => s + Number(x.usado || 0), 0)))}
+    </div>
+    <div class="dica-ia mb"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <span><b>Como usar:</b> coloque produtos da marca no carrinho e marque <b>"Usar meu cashback"</b> naquela marca.
+      O saldo vira desconto no pedido dela. Se o pedido for cancelado, o valor volta para o seu saldo.</span></div>
+    <div class="grade-painel">
+      <div class="cartao c6"><h2>Saldo por marca</h2>
+        ${saldos.filter((s) => Number(s.saldo) > 0).length ? SM.g.ranking(saldos.filter((s) => Number(s.saldo) > 0).map((s) => ({
+          nome: s.fornecedor_nome, valor: s.saldo, imagem: s.logo_url, link: `#/fornecedor/${s.fornecedor_id}`,
+          detalhe: `ganhou ${SM.reais(s.ganho || 0)} • usou ${SM.reais(s.usado || 0)}` })))
+          : '<p class="suave">Você ainda não tem saldo. O cashback entra quando os pedidos são entregues.</p>'}</div>
+      <div class="cartao c6"><h2>Últimos movimentos</h2>
+        ${extrato.length ? `<table class="tabela"><tbody>${extrato.map((m) => `<tr><td>${SM.data(m.criado_em)}</td>
+          <td>${SM.esc(m.fornecedores?.nome_fantasia)}<br><span class="pequeno suave">${SM.esc(m.descricao || '')}</span></td>
+          <td><span class="etiqueta ${nomes[m.tipo][1]}">${nomes[m.tipo][0]}</span></td>
+          <td class="num" style="color:${Number(m.valor) >= 0 ? 'var(--ok)' : 'var(--texto)'}">${Number(m.valor) >= 0 ? '+' : '−'} ${SM.reais(Math.abs(m.valor))}</td></tr>`).join('')}
+          </tbody></table>` : '<p class="suave">Nenhum movimento ainda.</p>'}</div>
+    </div>`;
+});

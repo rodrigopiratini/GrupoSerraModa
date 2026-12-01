@@ -279,7 +279,11 @@ SM.rota('f/marketing', async (tela) => {
    ===================================================================== */
 SM.rota('f/loja', async (tela) => {
   const f = SM.estado.fornecedor;
-  const conds = await SM.q(SM.db.from('condicoes_pagamento').select('*,lojistas(nome_fantasia)').eq('fornecedor_id', f.id).order('criado_em'));
+  const [conds, cash] = await Promise.all([
+    SM.q(SM.db.from('condicoes_pagamento').select('*,lojistas(nome_fantasia)').eq('fornecedor_id', f.id).order('criado_em')),
+    SM.q(SM.db.from('v_cashback_saldos').select('saldo,ganho,usado').eq('fornecedor_id', f.id)),
+  ]);
+  const cashSoma = (k) => cash.reduce((s, x) => s + Number(x[k] || 0), 0);
   tela.innerHTML = `${SM.cabecalho('Minha loja', 'Como sua marca aparece para os lojistas.', `<a class="botao secundario" href="#/fornecedor/${f.id}">Ver vitrine</a>`)}
     <div class="grade-painel">
       <form id="f-loja" class="cartao c8"><h2>Perfil</h2>
@@ -290,6 +294,8 @@ SM.rota('f/loja', async (tela) => {
           <div class="campo"><label>Instagram</label><input name="instagram" value="${SM.esc(f.instagram)}"></div>
           <div class="campo"><label>Pedido mínimo (R$)</label>${SM.moeda.campo('pedido_minimo_valor', f.pedido_minimo_valor)}</div>
           <div class="campo"><label>Pedido mínimo (peças)</label><input name="pedido_minimo_pecas" type="number" min="0" value="${f.pedido_minimo_pecas}"></div>
+          <div class="campo"><label>Cashback para o lojista (%)</label><input name="cashback_pct" type="number" min="0" max="10" step="0.5" value="${Number(f.cashback_pct ?? 1)}">
+            <span class="pequeno suave">Pago pela sua marca: vira saldo do lojista quando o pedido é entregue e só pode ser usado nas suas vendas.</span></div>
           <div class="campo inteiro"><label>Apresentação</label><textarea name="descricao" rows="3">${SM.esc(f.descricao)}</textarea></div>
         </div>
         <button class="botao">Salvar</button>
@@ -297,6 +303,12 @@ SM.rota('f/loja', async (tela) => {
       <div class="cartao c4"><h2>Logo</h2>
         <div class="capa-info" style="margin:0"><div class="logo">${SM.foto(f.logo_url, f.nome_fantasia)}</div></div>
         <label class="botao secundario mt">Trocar logo<input type="file" accept="image/*" hidden id="logo"></label>
+        <h2 class="mt">Cashback da marca</h2>
+        <div class="indicadores" style="grid-template-columns:1fr 1fr">
+          ${SM.indicador('Já concedido', SM.reais(cashSoma('ganho')))}
+          ${SM.indicador('Já usado em descontos', SM.reais(cashSoma('usado')))}
+        </div>
+        <p class="pequeno">Saldo dos lojistas com você: <b>${SM.reais(cashSoma('saldo'))}</b> — vira desconto quando eles comprarem de novo.</p>
         <h2 class="mt">Plano</h2>
         ${f.plano === 'premium' ? '<p><span class="etiqueta info">Premium</span> Sua marca tem o selo "Marca premium" e aparece entre as primeiras na lista de marcas da vitrine.</p>'
           : `<p class="pequeno">Plano <b>Básico</b>. No <b>Premium</b> sua marca ganha o selo "Marca premium" e aparece entre as primeiras na lista de marcas da vitrine.</p>
@@ -324,6 +336,7 @@ SM.rota('f/loja', async (tela) => {
     ev.preventDefault();
     const d = Object.fromEntries(new FormData(ev.target));
     d.pedido_minimo_valor = SM.moeda.ler(d.pedido_minimo_valor) || 0; d.pedido_minimo_pecas = Number(d.pedido_minimo_pecas || 0);
+    d.cashback_pct = Math.min(10, Math.max(0, Number(d.cashback_pct || 0)));
     SM.ocupado(SM.$('button', ev.target), async () => {
       try { SM.estado.fornecedor = { ...(await SM.q(SM.db.from('fornecedores').update(d).eq('id', f.id).select().single())), papel: f.papel };
         SM.aviso('Perfil salvo!', 'ok'); } catch (e) { SM.erro(e); }
