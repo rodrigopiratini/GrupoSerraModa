@@ -66,7 +66,7 @@ O login de demonstração tem os **três papéis ao mesmo tempo**. No topo da te
 4. **Preço:** se o produto tem preço promocional, vale o promocional.
 5. **Estoque:** cada cor × tamanho pode ter estoque. Em branco = "sob consulta" (não controla).
    O estoque baixa quando o pedido é feito e volta se for cancelado.
-6. **Caminho do pedido:** Novo → Confirmado → Em separação → Enviado → Entregue.
+6. **Caminho do pedido:** Novo → Confirmado → Em separação → Enviado → Entregue. No portal do fornecedor, o pedido é movido **arrastando o cartão** no quadro; cada movimentação registra a **data e hora** em que aconteceu (vem preenchida com "agora" e pode ser ajustada).
 7. **Quem cancela:** o lojista só enquanto o pedido está "Novo"; o fornecedor até antes de enviar.
 8. **Frete e desconto** são definidos pelo fornecedor **na confirmação**.
 
