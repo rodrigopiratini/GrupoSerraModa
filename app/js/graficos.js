@@ -8,7 +8,7 @@
    BLOCO 01 — CONFIGURAÇÃO E DICA FLUTUANTE (tooltip)
    ===================================================================== */
 SM.g = {
-  cor1: '#c8102e',
+  cor1: '#c2186f',
   cor2: '#2f6fa8',
   grade: '#ece4df',
   texto: '#7a6d70',

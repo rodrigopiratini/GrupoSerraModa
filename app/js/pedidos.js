@@ -54,7 +54,7 @@ SM.rota('pedido', async (tela, id) => {
   const f = p.fornecedores;
   const etapa = SM.passosPedido.indexOf(p.status);
   const pecas = itens.reduce((s, i) => s + i.quantidade, 0);
-  const whats = SM.linkWhats(f.whatsapp, `Olá! Sobre o pedido nº ${p.numero} (Moda Serra Atacado):`);
+  const whats = SM.linkWhats(f.whatsapp, `Olá! Sobre o pedido nº ${p.numero} (Serra Moda Atacado):`);
 
   tela.innerHTML = `
     <a class="voltar" href="#/pedidos">‹ Meus pedidos</a>

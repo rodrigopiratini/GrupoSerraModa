@@ -228,7 +228,7 @@ SM.rota('f/clientes', async (tela, _p, busca) => {
   if (filtro === 'esfriando') clientes = clientes.filter((c) => c.dias > 30 && c.dias <= 60);
   if (filtro === 'sumidos') clientes = clientes.filter((c) => c.dias > 60 && c.pedidos >= 2);
   const msg = (c) => SM.linkWhats(c.whatsapp, c.dias > 30
-    ? `Oi, pessoal da ${c.nome_fantasia}! Aqui é da ${f.nome_fantasia}. Chegou coleção nova de inverno e separei novidades com a cara da sua loja. Dá uma olhada no app Moda Serra! 😊`
+    ? `Oi, pessoal da ${c.nome_fantasia}! Aqui é da ${f.nome_fantasia}. Chegou coleção nova de inverno e separei novidades com a cara da sua loja. Dá uma olhada no app Serra Moda! 😊`
     : `Oi, pessoal da ${c.nome_fantasia}! Aqui é da ${f.nome_fantasia}. Obrigado pela parceria!`);
 
   tela.innerHTML = `${SM.cabecalho('Clientes', 'Lojistas que compram de você, com alerta de quem está esfriando.')}
