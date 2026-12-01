@@ -254,7 +254,7 @@ SM.rota('produto', async (tela, id) => {
   const minimo = [
     Number(f.pedido_minimo_valor) > 0 ? SM.reais(f.pedido_minimo_valor) : null,
     f.pedido_minimo_pecas > 0 ? `${f.pedido_minimo_pecas} peças` : null,
-  ].filter(Boolean).join(' ou ');
+  ].filter(Boolean).join(' e ');
 
   tela.innerHTML = `
     <a class="voltar" href="javascript:history.back()">‹ Voltar</a>
@@ -400,7 +400,7 @@ SM.rota('fornecedor', async (tela, id) => {
   const minimo = [
     Number(f.pedido_minimo_valor) > 0 ? SM.reais(f.pedido_minimo_valor) : null,
     f.pedido_minimo_pecas > 0 ? `${f.pedido_minimo_pecas} peças` : null,
-  ].filter(Boolean).join(' ou ');
+  ].filter(Boolean).join(' e ');
 
   tela.innerHTML = `
     <a class="voltar" href="javascript:history.back()">‹ Voltar</a>
