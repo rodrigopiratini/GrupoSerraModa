@@ -330,7 +330,7 @@ window.addEventListener('hashchange', () => {
 SM.variacao = (atual, anterior) => {
   if (!Number(anterior)) return '';
   const v = ((atual - anterior) / anterior) * 100;
-  return `<span class="variacao ${v >= 0 ? 'sobe' : 'desce'}">${v >= 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(0)}% vs mês anterior</span>`;
+  return `<span class="variacao ${v >= 0 ? 'sobe' : 'desce'}">${v >= 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(0)}% vs 30 dias anteriores</span>`;
 };
 SM.indicador = (rotulo, valor, extra = '', classe = '') =>
   `<div class="indicador ${classe}"><small>${rotulo}</small><b>${valor}</b>${extra ? `<div class="pequeno suave">${extra}</div>` : ''}</div>`;

@@ -213,7 +213,7 @@ SM.rota('a/marketing', async (tela, _p, busca) => {
       ${p.desconto_pct ? `<span class="etiqueta alerta">${Number(p.desconto_pct)}% OFF</span>` : ''}
       <button class="botao secundario pequeno" data-promo="${p.id}" data-ativo="${p.ativo}">${p.ativo ? 'Pausar' : 'Ativar'}</button></div>`).join('')}</div>
     <form id="f-camp" class="cartao c4"><h2>Nova campanha do shopping</h2>
-      <div class="campo"><label>Título</label><input name="titulo" required placeholder="Ex.: Liquida Serra Moda"></div>
+      <div class="campo"><label>Título</label><input name="titulo" required placeholder="Ex.: Liquida Moda Serra"></div>
       <div class="campo"><label>Descrição</label><input name="descricao"></div>
       <div class="campo"><label>Desconto anunciado (%)</label><input name="desconto_pct" type="number" min="0" max="90" value="20"></div>
       <div class="campo"><label>Até</label><input name="fim" type="date" required value="${new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10)}"></div>

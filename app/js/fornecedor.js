@@ -30,11 +30,11 @@ SM.rota('f/painel', async (tela) => {
       <a class="alerta-card" href="#/f/clientes?f=sumidos"><b>${p.clientes_sumidos.length}</b> cliente(s) para reativar</a>
     </div>
     <div class="indicadores quatro">
-      ${SM.indicador('Vendas no mês', SM.reais(k.vendas_mes), SM.variacao(k.vendas_mes, k.vendas_mes_ant), 'destaque')}
-      ${SM.indicador('Pedidos no mês', k.pedidos_mes, `Ticket médio ${SM.reais(k.ticket_medio)}`)}
+      ${SM.indicador('Vendas em 30 dias', SM.reais(k.vendas_mes), SM.variacao(k.vendas_mes, k.vendas_mes_ant), 'destaque')}
+      ${SM.indicador('Pedidos em 30 dias', k.pedidos_mes, `Ticket médio ${SM.reais(k.ticket_medio)}`)}
       ${SM.indicador('Clientes ativos', k.clientes_90d, 'compraram nos últimos 90 dias')}
       ${SM.indicador('A receber (30 dias)', SM.reais(r.prox30), `Total em aberto ${SM.compacto(r.aberto)}`)}
-      ${SM.indicador('Economia vs. guia', SM.reais(economia), `Comissão do shopping no mês: ${SM.reais(k.comissao_mes)}`, 'ok')}
+      ${SM.indicador('Economia vs. guia', SM.reais(economia), `Comissão do shopping em 30 dias: ${SM.reais(k.comissao_mes)}`, 'ok')}
     </div>
     <div class="grade-painel">
       <div class="cartao c8"><h2>Vendas nos últimos 12 meses</h2><div id="g-vendas"></div></div>
@@ -228,7 +228,7 @@ SM.rota('f/clientes', async (tela, _p, busca) => {
   if (filtro === 'esfriando') clientes = clientes.filter((c) => c.dias > 30 && c.dias <= 60);
   if (filtro === 'sumidos') clientes = clientes.filter((c) => c.dias > 60 && c.pedidos >= 2);
   const msg = (c) => SM.linkWhats(c.whatsapp, c.dias > 30
-    ? `Oi, pessoal da ${c.nome_fantasia}! Aqui é da ${f.nome_fantasia}. Chegou coleção nova de inverno e separei novidades com a cara da sua loja. Dá uma olhada no app Serra Moda! 😊`
+    ? `Oi, pessoal da ${c.nome_fantasia}! Aqui é da ${f.nome_fantasia}. Chegou coleção nova de inverno e separei novidades com a cara da sua loja. Dá uma olhada no app Moda Serra! 😊`
     : `Oi, pessoal da ${c.nome_fantasia}! Aqui é da ${f.nome_fantasia}. Obrigado pela parceria!`);
 
   tela.innerHTML = `${SM.cabecalho('Clientes', 'Lojistas que compram de você, com alerta de quem está esfriando.')}

@@ -68,8 +68,8 @@ SM.telaEntrada = (tela, modo = 'entrar') => {
   tela.innerHTML = `
   <div class="entrada-pagina">
     <section class="entrada-lado">
-      <img src="icone.svg" alt="" style="width:56px;margin-bottom:1rem">
-      <small style="letter-spacing:.14em;color:#d9c4b8;font-weight:600">GRUPO SERRA MODA • FARROUPILHA/RS</small>
+      <img src="img/logo-512.png" alt="Moda Serra Atacado" style="width:132px;height:132px;margin-bottom:1.25rem">
+      <small style="letter-spacing:.14em;color:#bfb8ba;font-weight:600">GRUPO SERRA MODA • FARROUPILHA/RS</small>
       <h1>O atacado da Serra Gaúcha, na palma da mão.</h1>
       <p>Todas as marcas do shopping num só app — com compra garantida, crédito a prazo e entrega em todo o Brasil.</p>
       <ul>
@@ -77,6 +77,14 @@ SM.telaEntrada = (tela, modo = 'entrar') => {
         <li><b>Fornecedor:</b> receba pedidos, registre vendas do balcão, acompanhe clientes e recebíveis</li>
         <li><b>Shopping:</b> painel executivo, crédito garantido, afiliados e mídia no app</li>
       </ul>
+      <div class="selo-grupo">
+        <small>Uma plataforma do Grupo Serra Moda</small>
+        <div class="linha-flex">
+          <img src="img/grupo-serramoda.png" alt="Grupo Serra Moda">
+          <img src="img/shopping-585.jpg" alt="Shopping de Atacado 585">
+          <img src="img/farroupilhas-center.jpg" alt="Shopping de Atacado Farroupilha's Center">
+        </div>
+      </div>
     </section>
     <section class="entrada-form">
       <div class="cartao">
@@ -163,7 +171,7 @@ SM.telaCadastroLoja = (tela) => {
   const codigo = localStorage.getItem('serramoda-indicacao') || '';
   tela.innerHTML = `
   <div class="tela" style="max-width:760px;padding-bottom:3rem">
-    <div class="titulo-tela"><img src="icone.svg" alt="" style="width:40px">
+    <div class="titulo-tela"><img src="img/logo-192.png" alt="Moda Serra" style="width:56px;height:56px">
       <div><h1>Cadastre sua loja</h1>
       <p class="suave" style="margin:0">Venda no atacado é exclusiva para lojistas com CNPJ.
       O shopping analisa o cadastro e libera a compra.</p></div></div>

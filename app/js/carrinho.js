@@ -207,7 +207,7 @@ SM.rota('concluido', async (tela, grupo) => {
       O pagamento é feito direto com cada fornecedor, na forma escolhida.</p>
       <div class="lista mt" style="text-align:left">
         ${pedidos.map((p) => {
-          const w = SM.linkWhats(p.fornecedores.whatsapp, `Olá! Acabei de fazer o pedido nº ${p.numero} pelo Serra Moda Atacado.`);
+          const w = SM.linkWhats(p.fornecedores.whatsapp, `Olá! Acabei de fazer o pedido nº ${p.numero} pelo app Moda Serra Atacado.`);
           return `<div class="cartao linha-flex">
             <div style="flex:1"><b>Pedido nº ${p.numero}</b> — ${SM.esc(p.fornecedores.nome_fantasia)}<br>
               <span class="pequeno suave">${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}</span></div>

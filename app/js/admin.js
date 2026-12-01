@@ -22,9 +22,9 @@ SM.rota('a/painel', async (tela) => {
       <a class="alerta-card info" href="#/a/marketing?f=visitas"><b>${pe.visitas}</b> visita(s) para confirmar</a>
     </div>
     <div class="indicadores quatro">
-      ${SM.indicador('Vendas no mês (GMV)', SM.compacto(k.gmv_mes), SM.variacao(k.gmv_mes, k.gmv_mes_ant), 'destaque')}
-      ${SM.indicador('Receita do shopping no mês', SM.reais(Number(k.comissao_mes) + Number(m.receita_mes)), `Comissões ${SM.compacto(k.comissao_mes)} • Mídia ${SM.compacto(m.receita_mes)}`)}
-      ${SM.indicador('Vendas em 12 meses', SM.compacto(k.gmv_12m), `${k.pedidos_mes} pedidos no mês • ticket ${SM.compacto(k.ticket_medio)}`)}
+      ${SM.indicador('Vendas em 30 dias (GMV)', SM.compacto(k.gmv_mes), SM.variacao(k.gmv_mes, k.gmv_mes_ant), 'destaque')}
+      ${SM.indicador('Receita do shopping em 30 dias', SM.reais(Number(k.comissao_mes) + Number(m.receita_mes)), `Comissões ${SM.compacto(k.comissao_mes)} • Mídia ${SM.compacto(m.receita_mes)}`)}
+      ${SM.indicador('Vendas em 12 meses', SM.compacto(k.gmv_12m), `${k.pedidos_mes} pedidos em 30 dias • ticket ${SM.compacto(k.ticket_medio)}`)}
       ${SM.indicador('Economia gerada aos fornecedores', SM.compacto(economia12), 'em 12 meses, vs. 13% do modelo com guia', 'ok')}
     </div>
     <div class="grade-painel">
@@ -54,7 +54,7 @@ SM.rota('a/painel', async (tela) => {
       <div class="cartao c4"><h2>Mídia no app</h2>
         <div class="indicadores" style="grid-template-columns:1fr 1fr">
           ${SM.indicador('Anúncios no ar', m.ativos)}
-          ${SM.indicador('Receita no mês', SM.compacto(m.receita_mes))}
+          ${SM.indicador('Receita em 30 dias', SM.compacto(m.receita_mes))}
           ${SM.indicador('Visualizações', Number(m.impressoes).toLocaleString('pt-BR'))}
           ${SM.indicador('Cliques', Number(m.cliques).toLocaleString('pt-BR'))}
         </div></div>

@@ -396,7 +396,7 @@ SM.rota('fornecedor', async (tela, id) => {
       .order('destaque', { ascending: false }).order('criado_em', { ascending: false }).limit(200)),
     SM.q(SM.db.from('promocoes').select('titulo,descricao,desconto_pct').eq('fornecedor_id', id).eq('ativo', true)),
   ]);
-  const whats = SM.linkWhats(f.whatsapp, `Olá! Sou da loja ${SM.estado.lojista.nome_fantasia} (Serra Moda Atacado).`);
+  const whats = SM.linkWhats(f.whatsapp, `Olá! Sou da loja ${SM.estado.lojista.nome_fantasia} (Moda Serra Atacado).`);
   const minimo = [
     Number(f.pedido_minimo_valor) > 0 ? SM.reais(f.pedido_minimo_valor) : null,
     f.pedido_minimo_pecas > 0 ? `${f.pedido_minimo_pecas} peças` : null,
