@@ -56,34 +56,134 @@ SM.rota('f/painel', async (tela) => {
 
 
 /* =====================================================================
-   BLOCO 02 — PEDIDOS EM QUADRO (kanban)
+   BLOCO 02 — PEDIDOS EM QUADRO (kanban: arraste o cartão para a próxima etapa)
    ===================================================================== */
 SM.colunasKanban = [
-  ['novo', 'Novos', ['novo']], ['preparar', 'Confirmados e em separação', ['confirmado', 'em_separacao']],
-  ['enviado', 'Enviados', ['enviado']], ['entregue', 'Entregues (recentes)', ['entregue']],
+  ['novo', 'Novos'], ['confirmado', 'Confirmados'], ['em_separacao', 'Em separação'],
+  ['enviado', 'Enviados'], ['entregue', 'Entregues (recentes)'],
 ];
+
+// Para onde cada situação pode ir
+SM.proximosPassos = {
+  novo: ['confirmado', 'cancelado'],
+  confirmado: ['em_separacao', 'enviado', 'cancelado'],
+  em_separacao: ['enviado', 'cancelado'],
+  enviado: ['entregue'],
+};
+
+// Data e hora de agora no formato do campo "datetime-local"
+SM.agoraLocal = () => {
+  const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+};
+
+// Janela que pede o que cada movimentação exige e grava no banco.
+// Devolve true se moveu, false se a pessoa desistiu.
+SM.moverPedido = (pedido, destino) => new Promise((resolve) => {
+  const titulos = { confirmado: 'Confirmar pedido', em_separacao: 'Iniciar separação', enviado: 'Marcar como enviado',
+                    entregue: 'Confirmar entrega', cancelado: pedido.status === 'novo' ? 'Recusar pedido' : 'Cancelar pedido' };
+  const campos = {
+    confirmado: `<p class="pequeno suave">Ao confirmar, as parcelas são geradas a partir da data abaixo.</p>
+      <div class="grade-campos"><div class="campo"><label>Frete (R$)</label>${SM.moeda.campo('m-frete', pedido.frete || 0)}</div>
+      <div class="campo"><label>Desconto (R$)</label>${SM.moeda.campo('m-desconto', pedido.desconto || 0)}</div></div>`,
+    enviado: `<div class="campo"><label>Transportadora *</label><input id="m-transp" required placeholder="Correios, Jamef, Braspress..." value="${SM.esc(pedido.transportadora || '')}"></div>
+      <div class="campo"><label>Código de rastreio</label><input id="m-rastreio" value="${SM.esc(pedido.codigo_rastreio || '')}"></div>`,
+    cancelado: `<div class="campo"><label>Motivo *</label><textarea id="m-motivo" rows="2" required placeholder="Ex.: falta de estoque, pedido duplicado"></textarea></div>
+      <p class="pequeno suave">O estoque volta e as parcelas em aberto são canceladas.</p>`,
+  };
+  const fundo = document.createElement('div');
+  fundo.className = 'janela-fundo';
+  fundo.innerHTML = `<form class="janela">
+    <h2>${titulos[destino]}</h2>
+    <p class="suave" style="margin-top:0">Pedido nº ${pedido.numero}${pedido.lojista_nome ? ` • ${SM.esc(pedido.lojista_nome)}` : ''}</p>
+    ${campos[destino] || ''}
+    <div class="campo"><label>Data e hora da movimentação</label><input id="m-data" type="datetime-local" required value="${SM.agoraLocal()}" max="${SM.agoraLocal()}"></div>
+    ${destino !== 'cancelado' ? '<div class="campo"><label>Observação (opcional)</label><input id="m-obs" placeholder="Aparece no histórico do pedido"></div>' : ''}
+    <div class="linha-flex"><span class="espaco"></span><button type="button" class="botao secundario" data-fechar>Voltar</button>
+      <button class="botao ${destino === 'cancelado' ? 'perigo' : ''}" type="submit">${titulos[destino]}</button></div></form>`;
+  document.body.appendChild(fundo);
+  const fechar = (r) => { fundo.remove(); resolve(r); };
+  SM.$('[data-fechar]', fundo).addEventListener('click', () => fechar(false));
+  fundo.addEventListener('click', (ev) => { if (ev.target === fundo) fechar(false); });
+  SM.$('form', fundo).addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const v = (id) => SM.$('#' + id, fundo)?.value?.trim() || null;
+    SM.ocupado(SM.$('button[type=submit]', fundo), async () => {
+      try {
+        await SM.q(SM.db.rpc('atualizar_pedido', {
+          p_pedido: pedido.id, p_status: destino,
+          p_observacao: destino === 'cancelado' ? v('m-motivo') : v('m-obs'),
+          p_transportadora: v('m-transp'), p_rastreio: v('m-rastreio'),
+          p_frete: destino === 'confirmado' ? (SM.moeda.ler(v('m-frete')) || 0) : null,
+          p_desconto: destino === 'confirmado' ? (SM.moeda.ler(v('m-desconto')) || 0) : null,
+          p_data: new Date(v('m-data')).toISOString() }));
+        SM.aviso(`Pedido nº ${pedido.numero}: ${titulos[destino].toLowerCase()} — feito!`, 'ok');
+        fechar(true);
+      } catch (e) { SM.erro(e); }
+    });
+  });
+});
 
 SM.rota('f/pedidos', async (tela, _p, busca) => {
   const f = SM.estado.fornecedor;
   const q = busca.get('q') || '';
-  let c = SM.db.from('pedidos').select('id,numero,status,total,origem,forma_pagamento,prazos,criado_em,lojistas(nome_fantasia,cidade,uf)')
+  let c = SM.db.from('pedidos').select('id,numero,status,total,frete,desconto,origem,forma_pagamento,prazos,criado_em,transportadora,codigo_rastreio,lojistas(nome_fantasia,cidade,uf)')
     .eq('fornecedor_id', f.id).neq('status', 'cancelado').order('criado_em', { ascending: false }).limit(300);
   if (/^\d+$/.test(q)) c = c.eq('numero', Number(q));
-  const pedidos = await SM.q(c);
-  const mini = (p) => `<a class="pedido-mini" href="#/f/pedido/${p.id}">
-      <b>${SM.esc(p.lojistas?.nome_fantasia)}</b>
+  const pedidos = (await SM.q(c)).map((p) => ({ ...p, lojista_nome: p.lojistas?.nome_fantasia }));
+  const porId = Object.fromEntries(pedidos.map((p) => [p.id, p]));
+  const mini = (p) => `<div class="pedido-mini" draggable="${SM.proximosPassos[p.status] ? 'true' : 'false'}" data-id="${p.id}">
+      <a href="#/f/pedido/${p.id}" draggable="false"><b>${SM.esc(p.lojista_nome)}</b></a>
       <span class="pequeno suave">nº ${p.numero} • ${SM.esc(p.lojistas?.cidade || '')}/${p.lojistas?.uf || ''}</span>
       <div class="linha-flex"><span class="pequeno">${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}</span><b>${SM.reais(p.total)}</b></div>
       <div class="linha-flex"><span class="pequeno suave">${SM.dataHora(p.criado_em)}</span>
-        ${p.origem === 'presencial' ? '<span class="etiqueta">balcão</span>' : '<span class="etiqueta info">app</span>'}</div></a>`;
-  tela.innerHTML = `${SM.cabecalho('Pedidos', 'Confirme, separe e envie — o dia inteiro num quadro só.',
+        ${p.origem === 'presencial' ? '<span class="etiqueta">balcão</span>' : '<span class="etiqueta info">app</span>'}</div></div>`;
+
+  tela.innerHTML = `${SM.cabecalho('Pedidos', 'Arraste o cartão para a próxima etapa. Clique no nome do cliente para ver o pedido completo.',
       `<form id="busca-pedido" class="linha-flex"><input class="entrada" name="q" placeholder="Nº do pedido" value="${SM.esc(q)}" style="width:150px"></form>`)}
-    <div class="kanban">${SM.colunasKanban.map(([id, nome, sts]) => {
-      const lista = pedidos.filter((p) => sts.includes(p.status)).slice(0, id === 'entregue' ? 15 : 60);
+    <div class="kanban">${SM.colunasKanban.map(([st, nome]) => {
+      const lista = pedidos.filter((p) => p.status === st).slice(0, st === 'entregue' ? 15 : 80);
       const soma = lista.reduce((s, p) => s + Number(p.total), 0);
-      return `<div class="coluna"><h3><span>${nome}</span><span class="suave">${lista.length} • ${SM.compacto(soma)}</span></h3>
-        ${lista.map(mini).join('') || '<p class="pequeno suave centro">Nada por aqui</p>'}</div>`;
-    }).join('')}</div>`;
+      return `<div class="coluna" data-coluna="${st}"><h3><span>${nome}</span><span class="suave">${lista.length} • ${SM.compacto(soma)}</span></h3>
+        ${lista.map(mini).join('') || '<p class="pequeno suave centro vazio-coluna">Nada por aqui</p>'}</div>`;
+    }).join('')}</div>
+    <div class="zona-cancelar" data-coluna="cancelado">Solte aqui para cancelar o pedido</div>
+    <p class="pequeno suave mt">No celular, abra o pedido para movimentá-lo.</p>`;
+
+  // Arrastar e soltar
+  let arrastando = null;
+  SM.$$('.pedido-mini[draggable="true"]', tela).forEach((card) => {
+    card.addEventListener('dragstart', (ev) => {
+      arrastando = porId[card.dataset.id];
+      ev.dataTransfer.effectAllowed = 'move';
+      ev.dataTransfer.setData('text/plain', card.dataset.id);
+      card.classList.add('arrastando');
+      const ok = SM.proximosPassos[arrastando.status] || [];
+      SM.$$('[data-coluna]', tela).forEach((col) => col.classList.toggle('pode-soltar', ok.includes(col.dataset.coluna)));
+      tela.classList.add('modo-arrastar');
+    });
+    card.addEventListener('dragend', () => {
+      card.classList.remove('arrastando');
+      tela.classList.remove('modo-arrastar');
+      SM.$$('[data-coluna]', tela).forEach((col) => col.classList.remove('pode-soltar', 'sobre'));
+    });
+  });
+  SM.$$('[data-coluna]', tela).forEach((col) => {
+    col.addEventListener('dragover', (ev) => {
+      if (arrastando && col.classList.contains('pode-soltar')) { ev.preventDefault(); col.classList.add('sobre'); }
+    });
+    col.addEventListener('dragleave', () => col.classList.remove('sobre'));
+    col.addEventListener('drop', async (ev) => {
+      ev.preventDefault();
+      col.classList.remove('sobre');
+      const p = arrastando; arrastando = null;
+      if (!p || col.dataset.coluna === p.status) return;
+      if (!(SM.proximosPassos[p.status] || []).includes(col.dataset.coluna)) {
+        return SM.aviso('Esse movimento não é permitido para este pedido.', 'erro');
+      }
+      if (await SM.moverPedido(p, col.dataset.coluna)) SM.mostrarTela();
+    });
+  });
   SM.$('#busca-pedido').addEventListener('submit', (ev) => { ev.preventDefault(); SM.ir(`#/f/pedidos?q=${encodeURIComponent(ev.target.q.value.trim())}`); });
 });
 
@@ -103,16 +203,13 @@ SM.rota('f/pedido', async (tela, id) => {
   const pecas = itens.reduce((s, i) => s + i.quantidade, 0);
   const whats = SM.linkWhats(l.whatsapp, `Olá! Aqui é da ${SM.estado.fornecedor.nome_fantasia}, sobre o seu pedido nº ${p.numero}:`);
 
+  // Botões de movimentação (abrem a janela que pede frete, rastreio, data etc.)
+  const botao = (st, texto, classe = '') => `<button class="botao largo ${classe}" data-st="${st}" style="margin-top:.5rem">${texto}</button>`;
   const acoes = {
-    novo: `<div class="grade-campos"><div class="campo"><label>Frete (R$)</label><input id="frete" type="number" step="0.01" min="0" value="0"></div>
-             <div class="campo"><label>Desconto (R$)</label><input id="desconto" type="number" step="0.01" min="0" value="0"></div></div>
-           <button class="botao largo" data-st="confirmado">Confirmar pedido e gerar parcelas</button>
-           <button class="botao perigo largo mt" data-st="cancelado">Recusar pedido</button>`,
-    confirmado: `<button class="botao largo" data-st="em_separacao">Iniciar separação</button>${''}`,
-    em_separacao: `<div class="campo"><label>Transportadora</label><input id="transp" placeholder="Correios, Jamef, Braspress..."></div>
-             <div class="campo"><label>Código de rastreio</label><input id="rastreio"></div>
-             <button class="botao largo" data-st="enviado">Marcar como enviado</button>`,
-    enviado: '<button class="botao largo" data-st="entregue">Confirmar entrega</button>',
+    novo: botao('confirmado', 'Confirmar pedido e gerar parcelas') + botao('cancelado', 'Recusar pedido', 'perigo'),
+    confirmado: botao('em_separacao', 'Iniciar separação') + botao('enviado', 'Marcar como enviado', 'secundario') + botao('cancelado', 'Cancelar pedido', 'perigo'),
+    em_separacao: botao('enviado', 'Marcar como enviado') + botao('cancelado', 'Cancelar pedido', 'perigo'),
+    enviado: botao('entregue', 'Confirmar entrega'),
   };
 
   tela.innerHTML = `<a class="voltar" href="#/f/pedidos">‹ Pedidos</a>
@@ -160,28 +257,12 @@ SM.rota('f/pedido', async (tela, id) => {
         <p class="pequeno suave">${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}<br>
           Comissão do shopping: ${Number(p.comissao_shopping_pct)}% (${SM.reais(p.total * p.comissao_shopping_pct / 100)})
           ${Number(p.comissao_afiliado_pct) ? `<br>Afiliado: ${Number(p.comissao_afiliado_pct)}% (${SM.reais(p.total * p.comissao_afiliado_pct / 100)})` : ''}</p>
-        <div id="acoes">${acoes[p.status] || ''}
-          ${['confirmado', 'em_separacao'].includes(p.status) ? '<button class="botao perigo largo mt" data-st="cancelado">Cancelar pedido</button>' : ''}</div>
+        <div id="acoes">${acoes[p.status] || ''}</div>
       </aside>
     </div>`;
 
   SM.$$('[data-st]', tela).forEach((b) => b.addEventListener('click', async () => {
-    const st = b.dataset.st;
-    let obs = null;
-    if (st === 'cancelado') {
-      obs = await SM.confirmar('Cancelar pedido?', 'O lojista será avisado e o estoque devolvido.', { pedirTexto: true, botao: 'Cancelar pedido', perigo: true });
-      if (obs === null) return;
-    }
-    SM.ocupado(b, async () => {
-      try {
-        await SM.q(SM.db.rpc('atualizar_pedido', { p_pedido: id, p_status: st, p_observacao: obs || null,
-          p_transportadora: SM.$('#transp')?.value || null, p_rastreio: SM.$('#rastreio')?.value || null,
-          p_frete: st === 'confirmado' ? Number(SM.$('#frete').value || 0) : null,
-          p_desconto: st === 'confirmado' ? Number(SM.$('#desconto').value || 0) : null }));
-        SM.aviso('Pedido atualizado!', 'ok');
-        SM.mostrarTela();
-      } catch (e) { SM.erro(e); }
-    });
+    if (await SM.moverPedido({ ...p, lojista_nome: l.nome_fantasia }, b.dataset.st)) SM.mostrarTela();
   }));
   SM.ligarAcoesTitulos(tela);
 });

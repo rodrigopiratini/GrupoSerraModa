@@ -346,3 +346,30 @@ SM.mesCurto = (aaaamm) => {
 };
 SM.cabecalho = (titulo, sub = '', acoes = '') => `<div class="titulo-tela"><div><h1>${titulo}</h1>${sub ? `<p class="suave" style="margin:0">${sub}</p>` : ''}</div>
   <span class="espaco"></span>${acoes}</div>`;
+
+
+/* =====================================================================
+   BLOCO 09 — MÁSCARA DE VALOR EM REAIS
+   Uso no HTML:  <input data-moeda value="${SM.moeda.formatar(v)}">
+   Leitura:      SM.moeda.ler(campo.value)  →  número (ex.: "1.259,90" → 1259.9)
+   ===================================================================== */
+SM.moeda = {
+  formatar: (n) => (n === null || n === undefined || n === '' ? ''
+    : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
+  ler: (txt) => {
+    const d = String(txt ?? '').replace(/\D/g, '');
+    return d ? Number(d) / 100 : null;
+  },
+  // Campo pronto: SM.moeda.campo('preco', 129.9, 'required')
+  campo: (nome, valor, extra = '') =>
+    `<input name="${nome}" id="${nome}" type="text" inputmode="numeric" data-moeda autocomplete="off"
+      placeholder="0,00" value="${SM.moeda.formatar(valor)}" ${extra}>`,
+};
+
+// Formata enquanto digita: os dígitos entram pela direita (centavos)
+document.addEventListener('input', (ev) => {
+  const el = ev.target;
+  if (!el.matches || !el.matches('[data-moeda]')) return;
+  const d = el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  el.value = d ? SM.moeda.formatar(Number(d) / 100) : '';
+});

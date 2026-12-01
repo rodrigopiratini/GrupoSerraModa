@@ -88,8 +88,8 @@ SM.rota('f/produto', async (tela, id) => {
           <div class="campo"><label>Referência</label><input name="referencia" value="${SM.esc(p.referencia)}"></div>
           <div class="campo"><label>Categoria</label><select name="categoria_id"><option value="">—</option>
             ${categorias.map((c) => `<option value="${c.id}" ${c.id === p.categoria_id ? 'selected' : ''}>${SM.esc(c.nome)}</option>`).join('')}</select></div>
-          <div class="campo"><label>Preço de atacado (R$) *</label><input name="preco" type="number" step="0.01" min="0" required value="${p.preco ?? ''}"></div>
-          <div class="campo"><label>Preço promocional (R$)</label><input name="preco_promocional" type="number" step="0.01" min="0" value="${p.preco_promocional ?? ''}"></div>
+          <div class="campo"><label>Preço de atacado (R$) *</label>${SM.moeda.campo('preco', p.preco, 'required')}</div>
+          <div class="campo"><label>Preço promocional (R$)</label>${SM.moeda.campo('preco_promocional', p.preco_promocional)}</div>
           <div class="campo"><label>Coleção</label><input name="colecao" value="${SM.esc(p.colecao || 'Inverno 2027')}"></div>
           <div class="campo"><label>Composição</label><input name="composicao" value="${SM.esc(p.composicao)}" placeholder="Ex.: 95% viscose 5% elastano"></div>
           <div class="campo inteiro"><label>Descrição</label><textarea name="descricao" rows="3">${SM.esc(p.descricao)}</textarea></div>
@@ -142,7 +142,7 @@ SM.rota('f/produto', async (tela, id) => {
     ev.preventDefault();
     const d = Object.fromEntries(new FormData(ev.target));
     const dados = { fornecedor_id: f.id, nome: d.nome, referencia: d.referencia || null, categoria_id: d.categoria_id || null,
-      preco: Number(d.preco), preco_promocional: d.preco_promocional ? Number(d.preco_promocional) : null,
+      preco: SM.moeda.ler(d.preco) ?? 0, preco_promocional: SM.moeda.ler(d.preco_promocional),
       colecao: d.colecao || null, composicao: d.composicao || null, descricao: d.descricao || null,
       ativo: !!d.ativo, destaque: !!d.destaque };
     SM.ocupado(SM.$('button[type=submit]', tela), async () => {

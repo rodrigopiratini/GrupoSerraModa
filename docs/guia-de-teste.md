@@ -37,7 +37,8 @@ O login de demonstração tem os **três papéis ao mesmo tempo**. No topo da te
 | Item | Regra |
 |---|---|
 | Comissão do shopping | Percentual **por fornecedor** (padrão **3%**). O shopping pode mudar em *Shopping → Fornecedores*. |
-| Comissão do afiliado | Percentual **por afiliado** (na demo: 2% ou 1,5%). |
+| Comissão do afiliado pelo app | Percentual **por afiliado** (na demo: 2% ou 1,5%), sobre as compras pelo app dos lojistas vinculados a ele. |
+| Comissão presencial do guia | Quando o guia **acompanha o lojista na loja física**, o fornecedor marca o guia na venda no balcão e vale a comissão presencial dele (padrão **10%**, como hoje). |
 | Quando o afiliado ganha | Só nas compras de lojistas **vinculados a ele** (pelo código de indicação no cadastro). |
 | Percentual "congelado" | O percentual fica gravado no pedido na hora da compra. Se mudar depois, os pedidos antigos não mudam. |
 | Base de cálculo | **Total do pedido** (produtos − desconto + frete). ⚠️ *Ponto para decidir: frete deve entrar na base?* |
@@ -183,8 +184,8 @@ Marque ✅ ou ❌ em cada item. Se algo der errado, tire um print e me mande diz
 1. No topo, troque para **Fornecedor**. → Painel da Lã & Lume.
 2. Leia as **Sugestões para vender mais**.
 3. Vá em **Pedidos**. → Seu pedido do Teste B está na coluna **Novos**.
-4. Abra, coloque **frete R$ 45** e **Confirmar pedido**. → Viram 4 parcelas (30/60/90/120 dias).
-5. **Iniciar separação** → informe transportadora e rastreio → **Marcar como enviado**.
+4. **Arraste o cartão** para **Confirmados**. → Abre uma janela: frete (digite 4500 → vira 45,00), desconto e data. Confirme. → Viram 4 parcelas (30/60/90/120 dias).
+5. Arraste para **Em separação** e depois para **Enviados** (pede transportadora e rastreio). Tente arrastar de volta: o app não deixa.
 6. Volte ao portal **Lojista → Pedidos**. → O pedido aparece "Enviado", com rastreio e parcelas; em **Financeiro**, as parcelas aparecem a vencer.
 
 ### Teste D — Venda no balcão com garantia (Fornecedor) • 4 min
@@ -192,8 +193,9 @@ Marque ✅ ou ❌ em cada item. Se algo der errado, tire um print e me mande diz
 2. Digite o CNPJ **91.000.000/0001-01** (Empório da Moda) e clique **Buscar**.
 3. Escolha um produto, cor/tamanho e quantidade 8 → **Adicionar item**.
 4. Forma **Boleto**, prazos **30/60**. → Aparece "Dentro do limite garantido".
-5. **Registrar venda.** → Abre o pedido já "Confirmado", com etiqueta "Venda no balcão" e parcelas.
-6. Teste também um **CNPJ novo** qualquer (14 dígitos). → O app oferece o **pré-cadastro**.
+5. Confira **Data da venda** (hoje), deixe marcado **"Mercadoria entregue no balcão"** e, se quiser, escolha um **guia** que acompanhou o lojista (comissão presencial de 10%).
+6. **Registrar venda.** → Abre o pedido já **"Entregue"**, com etiqueta "Venda no balcão", parcelas e a comissão do guia no resumo.
+7. Teste também um **CNPJ novo** qualquer (14 dígitos). → O app oferece o **pré-cadastro**.
 
 ### Teste E — Cadastro de produto (Fornecedor) • 5 min
 1. **Produtos → + Novo produto.** Preencha nome, referência, categoria e preço.

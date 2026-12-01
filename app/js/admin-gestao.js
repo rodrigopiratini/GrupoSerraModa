@@ -46,14 +46,14 @@ SM.rota('a/lojistas', async (tela, _p, busca) => {
     fundo.innerHTML = `<form class="janela"><h2>${SM.esc(l.nome_fantasia)}</h2>
       <p class="pequeno suave">${SM.esc(l.razao_social || '')} • ${SM.esc(l.cidade || '')}/${l.uf || ''} • ${SM.esc(l.whatsapp || '')}</p>
       <div class="campo"><label>Situação</label><select name="situacao">${Object.entries(sit).map(([k, [n]]) => `<option value="${k}" ${k === l.situacao ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-      <div class="campo"><label>Limite de crédito garantido (R$)</label><input name="limite_credito" type="number" min="0" step="500" value="${Number(l.limite_credito)}"></div>
+      <div class="campo"><label>Limite de crédito garantido (R$)</label>${SM.moeda.campo('limite_credito', l.limite_credito)}</div>
       <div class="campo"><label>Motivo / observação (aparece para o lojista se bloqueado)</label><input name="motivo_situacao" value="${SM.esc(l.motivo_situacao || '')}"></div>
       <div class="linha-flex"><span class="espaco"></span><button type="button" class="botao secundario" data-fechar>Fechar</button><button class="botao">Salvar</button></div></form>`;
     document.body.appendChild(fundo);
     SM.$('[data-fechar]', fundo).addEventListener('click', () => fundo.remove());
     SM.$('form', fundo).addEventListener('submit', (ev) => {
       ev.preventDefault();
-      const d = Object.fromEntries(new FormData(ev.target)); d.limite_credito = Number(d.limite_credito || 0);
+      const d = Object.fromEntries(new FormData(ev.target)); d.limite_credito = SM.moeda.ler(d.limite_credito) || 0;
       SM.ocupado(SM.$('button.botao:not(.secundario)', fundo), async () => {
         try { await SM.q(SM.db.from('lojistas').update(d).eq('id', l.id)); fundo.remove(); SM.aviso('Lojista atualizado!', 'ok'); SM.mostrarTela(); }
         catch (e) { SM.erro(e); }
@@ -143,40 +143,70 @@ SM.rota('a/garantia', async (tela) => {
 
 
 /* =====================================================================
-   BLOCO 04 — AFILIADOS (ex-guias com link de indicação)
+   BLOCO 04 — AFILIADOS (os guias: link de indicação e duas comissões)
    ===================================================================== */
 SM.rota('a/afiliados', async (tela) => {
-  const p = await SM.q(SM.db.rpc('painel_shopping'));
-  const afs = p.afiliados;
-  const link = (cod) => `${SM.cfg.endereco}?ref=${cod}`;
-  tela.innerHTML = `${SM.cabecalho('Afiliados', 'Os antigos guias viram parceiros: indicam lojistas e ganham sobre as compras deles, sem precisar viajar.')}
+  const [p, cadastro] = await Promise.all([
+    SM.q(SM.db.rpc('painel_shopping')),
+    SM.q(SM.db.from('afiliados').select('id,nome,codigo,whatsapp,comissao_pct,comissao_presencial_pct,situacao').order('nome')),
+  ]);
+  const numeros = Object.fromEntries(p.afiliados.map((a) => [a.id, a]));
+  const link = (cod) => `${SM.cfg.endereco}?ref=${encodeURIComponent(cod)}`;
+  const msg = (a) => `Olá, ${a.nome}! Este é o seu link de indicação do app Serra Moda: ${link(a.codigo)}\n\n`
+    + 'Envie para os seus lojistas. Quem criar a conta por este link fica vinculado a você, '
+    + `e você ganha ${Number(a.comissao_pct)}% sobre as compras que eles fizerem pelo app — sem precisar viajar.`;
+  const tot = (k) => p.afiliados.reduce((s, a) => s + Number(a[k] || 0), 0);
+
+  tela.innerHTML = `${SM.cabecalho('Afiliados', 'Os guias viram parceiros: indicam lojistas e ganham comissão, com ou sem viagem.')}
+    <div class="dica-ia mb"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
+      <span><b>Como funciona o link de indicação:</b> cada afiliado tem um código e um link do app. Ele manda o link para os lojistas dele;
+      quem cria a conta por esse link fica <b>vinculado ao afiliado</b>, e toda compra dessa loja pelo app gera a <b>comissão pelo app</b>.
+      Quando o guia <b>acompanha o lojista na loja física</b>, o fornecedor marca o guia na venda no balcão e vale a <b>comissão presencial</b>.</span></div>
     <div class="indicadores quatro">
-      ${SM.indicador('Afiliados ativos', afs.length, '', 'destaque')}
-      ${SM.indicador('Lojistas indicados', afs.reduce((s, a) => s + Number(a.lojistas), 0))}
-      ${SM.indicador('Vendas via afiliados (12m)', SM.compacto(afs.reduce((s, a) => s + Number(a.vendas), 0)))}
-      ${SM.indicador('Comissões a afiliados (12m)', SM.compacto(afs.reduce((s, a) => s + Number(a.comissao), 0)))}
+      ${SM.indicador('Afiliados ativos', cadastro.filter((a) => a.situacao === 'ativo').length, '', 'destaque')}
+      ${SM.indicador('Lojistas indicados', tot('lojistas'))}
+      ${SM.indicador('Vendas via afiliados (12m)', SM.compacto(tot('vendas')))}
+      ${SM.indicador('Comissões a afiliados (12m)', SM.compacto(tot('comissao')))}
     </div>
     <div class="grade-painel">
-      <div class="cartao c8 rolagem"><h2>Ranking</h2><table class="tabela"><thead><tr><th>Afiliado</th><th>Código</th><th class="num">Lojistas</th><th class="num">Vendas 12m</th>
-        <th class="num">%</th><th class="num">Comissão 12m</th><th></th></tr></thead><tbody>${afs.map((a) => `<tr><td><b>${SM.esc(a.nome)}</b></td>
-        <td><span class="etiqueta">${SM.esc(a.codigo)}</span></td><td class="num">${a.lojistas}</td><td class="num">${SM.reais(a.vendas)}</td>
-        <td class="num">${Number(a.comissao_pct)}%</td><td class="num"><b>${SM.reais(a.comissao)}</b></td>
-        <td><button class="botao secundario pequeno" data-link="${SM.esc(link(a.codigo))}">Copiar link</button></td></tr>`).join('')}</tbody></table></div>
-      <form id="f-afil" class="cartao c4"><h2>Novo afiliado</h2>
+      <div class="cartao c12 rolagem"><h2>Afiliados</h2><table class="tabela"><thead><tr><th>Afiliado e link</th><th class="num">Lojistas</th>
+        <th class="num">Vendas 12m</th><th>% app</th><th>% presencial</th><th class="num">Comissão 12m</th><th></th></tr></thead><tbody>
+        ${cadastro.map((a) => { const n = numeros[a.id] || {}; return `<tr>
+          <td><b>${SM.esc(a.nome)}</b> <span class="etiqueta">${SM.esc(a.codigo)}</span>${a.situacao !== 'ativo' ? ' <span class="etiqueta erro">suspenso</span>' : ''}
+            <br><span class="pequeno suave">${SM.esc(link(a.codigo))}</span></td>
+          <td class="num">${n.lojistas ?? 0}</td><td class="num">${SM.reais(n.vendas || 0)}</td>
+          <td><input class="entrada" type="number" step="0.5" min="0" max="20" data-pct="comissao_pct" data-id="${a.id}" value="${Number(a.comissao_pct)}" style="width:76px;padding:.3rem .5rem"></td>
+          <td><input class="entrada" type="number" step="0.5" min="0" max="20" data-pct="comissao_presencial_pct" data-id="${a.id}" value="${Number(a.comissao_presencial_pct)}" style="width:76px;padding:.3rem .5rem"></td>
+          <td class="num"><b>${SM.reais(n.comissao || 0)}</b></td>
+          <td class="direita"><div style="display:flex;flex-direction:column;gap:.4rem;align-items:stretch"><button class="botao secundario pequeno" data-copiar="${SM.esc(link(a.codigo))}">Copiar link</button>
+            ${SM.linkWhats(a.whatsapp) ? `<a class="botao pequeno" target="_blank" rel="noopener" href="${SM.esc(SM.linkWhats(a.whatsapp, msg(a)))}">Enviar ao afiliado</a>` : ''}</div></td></tr>`; }).join('')}
+      </tbody></table>
+      <p class="pequeno suave">% app: sobre as compras pelo app dos lojistas vinculados. % presencial: quando o guia acompanha o lojista na loja (informado na venda no balcão). Mudanças valem para os próximos pedidos.</p></div>
+      <form id="f-afil" class="cartao c12"><h2>Novo afiliado</h2><div class="grade-campos">
         <div class="campo"><label>Nome</label><input name="nome" required></div>
         <div class="campo"><label>Código de indicação</label><input name="codigo" required style="text-transform:uppercase" placeholder="EX.: MARIA10"></div>
-        <div class="campo"><label>WhatsApp</label><input name="whatsapp"></div>
-        <div class="campo"><label>Comissão (%)</label><input name="comissao_pct" type="number" step="0.5" min="0" max="10" value="2"></div>
-        <button class="botao largo">Cadastrar afiliado</button>
-        <p class="pequeno suave">O afiliado recebe um link: quem se cadastra por ele fica vinculado automaticamente.</p>
+        <div class="campo"><label>WhatsApp</label><input name="whatsapp" inputmode="tel"></div>
+          <div class="campo"><label>% pelo app</label><input name="comissao_pct" type="number" step="0.5" min="0" max="20" value="2"></div>
+          <div class="campo"><label>% presencial</label><input name="comissao_presencial_pct" type="number" step="0.5" min="0" max="20" value="10"></div>
+        </div>
+        <button class="botao">Cadastrar afiliado</button>
       </form>
     </div>`;
-  SM.$$('[data-link]', tela).forEach((b) => b.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(b.dataset.link); SM.aviso('Link copiado!', 'ok'); } catch { SM.aviso(b.dataset.link); }
+
+  SM.$$('[data-copiar]', tela).forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copiar); SM.aviso('Link de indicação copiado!', 'ok'); }
+    catch { SM.aviso(b.dataset.copiar); }
   }));
+  SM.$$('[data-pct]', tela).forEach((i) => i.addEventListener('change', async () => {
+    try { await SM.q(SM.db.from('afiliados').update({ [i.dataset.pct]: Number(i.value) || 0 }).eq('id', i.dataset.id)); SM.aviso('Comissão atualizada!', 'ok'); }
+    catch (e) { SM.erro(e); }
+  }));
+  SM.$('#f-afil').whatsapp.addEventListener('input', (ev) => { ev.target.value = SM.mascaraFone(ev.target.value); });
   SM.$('#f-afil').addEventListener('submit', (ev) => {
     ev.preventDefault();
-    const d = Object.fromEntries(new FormData(ev.target)); d.comissao_pct = Number(d.comissao_pct);
+    const d = Object.fromEntries(new FormData(ev.target));
+    d.comissao_pct = Number(d.comissao_pct); d.comissao_presencial_pct = Number(d.comissao_presencial_pct);
+    d.whatsapp = SM.digitos(d.whatsapp) || null;
     SM.ocupado(SM.$('button', ev.target), async () => {
       try { await SM.q(SM.db.from('afiliados').insert(d)); SM.aviso('Afiliado cadastrado!', 'ok'); SM.mostrarTela(); } catch (e) { SM.erro(e); }
     });

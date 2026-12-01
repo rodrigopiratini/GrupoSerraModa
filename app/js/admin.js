@@ -70,40 +70,54 @@ SM.rota('a/painel', async (tela) => {
 
 /* =====================================================================
    BLOCO 02 — SIMULADOR DO MODELO DE NEGÓCIO (shopping x guia)
+   Uma calculadora para a diretoria testar cenários: quanto o shopping fatura
+   e quanto as marcas pagam de comissão, comparado ao modelo de hoje.
    ===================================================================== */
 SM.simulador = (el, base) => {
   el.innerHTML = `<h2>Simulador do modelo de negócio</h2>
-    <p class="suave pequeno" style="margin-top:0">Compare o modelo antigo (3% shopping + 10% guia) com a plataforma. Mude os valores e veja o resultado.</p>
+    <p class="suave pequeno" style="margin-top:0">Uma calculadora para testar cenários antes de decidir. Você informa as vendas do ano,
+      os percentuais e os preços; ela mostra <b>quanto o shopping fatura</b> e <b>quanto as marcas pagam de comissão</b>,
+      comparando com o modelo de hoje (3% ao shopping + 10% ao guia). Nada aqui altera dados reais.</p>
     <div class="simulador">
       <div>
-        <div class="campo"><label>Vendas anuais do shopping (R$)</label><input id="s-gmv" type="number" step="100000" value="${Math.round(base.gmv / 1000) * 1000 || 3000000}"></div>
-        <div class="campo"><label>Comissão da plataforma (%)</label><input id="s-take" type="number" step="0.5" value="3"></div>
-        <div class="campo"><label>Vendas trazidas por afiliados (%)</label><input id="s-afil" type="number" step="5" value="60"></div>
-        <div class="campo"><label>Comissão do afiliado (%)</label><input id="s-pafil" type="number" step="0.5" value="2"></div>
+        <div class="campo"><label>Vendas anuais do shopping (R$)</label>${SM.moeda.campo('s-gmv', Math.round(base.gmv / 1000) * 1000 || 3000000)}</div>
+        <div class="campo"><label>Crescimento de vendas com o app (%)</label><input id="s-cresc" type="number" step="5" value="25"></div>
+        <div class="campo"><label>Comissão do shopping (%)</label><input id="s-take" type="number" step="0.5" value="3"></div>
+        <div class="campo"><label>Vendas pelo app de lojistas indicados por afiliados (%)</label><input id="s-afil" type="number" step="5" value="50"></div>
+        <div class="campo"><label>Comissão do afiliado pelo app (%)</label><input id="s-pafil" type="number" step="0.5" value="2"></div>
       </div>
       <div>
-        <div class="campo"><label>Mídia no app por mês (R$)</label><input id="s-midia" type="number" step="500" value="${Math.max(3000, Math.round(base.midia / 500) * 500)}"></div>
+        <div class="campo"><label>Vendas na loja física com guia junto (%)</label><input id="s-guia" type="number" step="5" value="20"></div>
+        <div class="campo"><label>Comissão presencial do guia (%)</label><input id="s-pguia" type="number" step="0.5" value="10"></div>
+        <div class="campo"><label>Mídia no app por mês (R$)</label>${SM.moeda.campo('s-midia', Math.max(3000, Math.round(base.midia / 500) * 500))}</div>
         <div class="campo"><label>Marcas no plano Premium</label><input id="s-prem" type="number" value="${Math.max(base.premium, 30)}"></div>
-        <div class="campo"><label>Mensalidade Premium (R$)</label><input id="s-mens" type="number" step="50" value="390"></div>
-        <div class="campo"><label>Crescimento de vendas com o app (%)</label><input id="s-cresc" type="number" step="5" value="25"></div>
+        <div class="campo"><label>Mensalidade Premium (R$)</label>${SM.moeda.campo('s-mens', 390)}</div>
       </div>
       <div id="s-res" class="lista"></div>
     </div>`;
-  const ler = (id) => Number(el.querySelector(id).value) || 0;
+  // Campos em R$ têm máscara (data-moeda); os demais são números simples
+  const ler = (id) => { const c = el.querySelector(id); return (c.hasAttribute('data-moeda') ? SM.moeda.ler(c.value) : Number(c.value)) || 0; };
   const calc = () => {
-    const gmv = ler('#s-gmv') * (1 + ler('#s-cresc') / 100);
+    const gmvHoje = ler('#s-gmv');
+    const gmv = gmvHoje * (1 + ler('#s-cresc') / 100);
     const comissao = gmv * ler('#s-take') / 100;
     const midia = ler('#s-midia') * 12, premium = ler('#s-prem') * ler('#s-mens') * 12;
     const receitaNova = comissao + midia + premium;
-    const receitaAntiga = ler('#s-gmv') * 0.03;
-    const custoFornAntigo = ler('#s-gmv') * 0.13;
-    const custoFornNovo = comissao + gmv * (ler('#s-afil') / 100) * (ler('#s-pafil') / 100);
+    const receitaAntiga = gmvHoje * 0.03;
+    const pGuia = Math.min(100, ler('#s-guia')) / 100, pAfil = Math.min(100, ler('#s-afil')) / 100;
+    // Custo da marca: shopping em tudo + guia presencial na fatia "com guia" + afiliado na fatia restante indicada
+    const custoGuia = gmv * pGuia * (ler('#s-pguia') / 100);
+    const custoAfil = gmv * (1 - pGuia) * pAfil * (ler('#s-pafil') / 100);
+    const custoFornNovo = comissao + custoGuia + custoAfil;
+    const custoFornAntigoMesmoVolume = gmv * 0.13;
     el.querySelector('#s-res').innerHTML = `
       <div class="resultado"><small>Receita anual do shopping</small><b>${SM.compacto(receitaNova)}</b>
         <small>hoje: ${SM.compacto(receitaAntiga)} → <b style="font-size:1rem;display:inline">${receitaAntiga ? '+' + (((receitaNova / receitaAntiga) - 1) * 100).toFixed(0) : 0}%</b></small></div>
-      <div class="resultado" style="background:linear-gradient(135deg,#1f5c3f,#2e7d4f)"><small>Custo dos fornecedores (comissões)</small>
-        <b>${((custoFornNovo / gmv) * 100).toFixed(1)}% das vendas</b><small>antes: 13% → economia de ${SM.compacto(custoFornAntigo * (gmv / ler('#s-gmv')) - custoFornNovo)} por ano</small></div>
-      <div class="pequeno suave">Receita = comissões ${SM.compacto(comissao)} + mídia ${SM.compacto(midia)} + planos Premium ${SM.compacto(premium)}.</div>`;
+      <div class="resultado" style="background:linear-gradient(135deg,#1f5c3f,#2e7d4f)"><small>Comissões pagas pelas marcas</small>
+        <b>${gmv ? ((custoFornNovo / gmv) * 100).toFixed(1) : 0}% das vendas</b>
+        <small>antes: 13% → economia de ${SM.compacto(custoFornAntigoMesmoVolume - custoFornNovo)} por ano</small></div>
+      <div class="pequeno suave">Receita = comissões ${SM.compacto(comissao)} + mídia ${SM.compacto(midia)} + Premium ${SM.compacto(premium)}.<br>
+        Custo das marcas = shopping ${SM.compacto(comissao)} + guias presenciais ${SM.compacto(custoGuia)} + afiliados pelo app ${SM.compacto(custoAfil)}.</div>`;
   };
   el.querySelectorAll('input').forEach((i) => i.addEventListener('input', calc));
   calc();

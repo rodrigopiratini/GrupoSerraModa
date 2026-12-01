@@ -8,8 +8,13 @@
    ===================================================================== */
 SM.rota('f/vender', async (tela) => {
   const f = SM.estado.fornecedor;
-  const produtos = await SM.q(SM.db.from('produtos').select('id,nome,referencia,preco,preco_promocional,produto_variacoes(id,cor,tamanho,estoque,ativo)')
-    .eq('fornecedor_id', f.id).eq('ativo', true).order('nome'));
+  const [produtos, afiliados] = await Promise.all([
+    SM.q(SM.db.from('produtos').select('id,nome,referencia,preco,preco_promocional,produto_variacoes(id,cor,tamanho,estoque,ativo)')
+      .eq('fornecedor_id', f.id).eq('ativo', true).order('nome')),
+    SM.q(SM.db.rpc('listar_afiliados')),
+  ]);
+  const hoje = SM.agoraLocal().slice(0, 10);
+  const limite = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
   const linhas = [];
   let cliente = null, credito = null;
 
@@ -27,7 +32,7 @@ SM.rota('f/vender', async (tela) => {
               ${produtos.map((p) => `<option value="${p.id}">${SM.esc(p.referencia || '')} — ${SM.esc(p.nome)}</option>`).join('')}</select></div>
             <div class="campo"><label>Cor / tamanho</label><select id="s-var"></select></div>
             <div class="campo"><label>Quantidade</label><input id="s-qtd" type="number" min="1" value="1"></div>
-            <div class="campo"><label>Preço unitário (R$)</label><input id="s-preco" type="number" step="0.01" min="0"></div>
+            <div class="campo"><label>Preço unitário (R$)</label>${SM.moeda.campo('s-preco', null)}</div>
           </div>
           <button class="botao secundario" id="add-linha" type="button">Adicionar item</button>
           <div id="linhas" class="mt"></div>
@@ -39,7 +44,14 @@ SM.rota('f/vender', async (tela) => {
         <div class="campo"><label>Prazos (dias)</label><input id="prazos" value="0" placeholder="0 = à vista • 30/60/90"></div>
         <div class="linha-total forte"><span>Total</span><span id="total">R$ 0,00</span></div>
         <div id="alerta-credito" class="pequeno"></div>
-        <div class="campo mt"><label>Observação</label><textarea id="obs" rows="2"></textarea></div>
+        <div class="campo mt"><label>Data da venda</label><input id="data-venda" type="date" value="${hoje}" max="${hoje}" min="${limite}"></div>
+        <label class="linha-flex mb" style="align-items:flex-start"><input type="checkbox" id="entregue" checked style="margin-top:.25rem">
+          <span><b>Mercadoria entregue no balcão</b><br><span class="pequeno suave">Desmarque se a mercadoria ainda vai ser despachada.</span></span></label>
+        <div class="campo"><label>Guia/afiliado que acompanhou o lojista</label><select id="guia">
+          <option value="">Nenhum (lojista veio sozinho)</option>
+          ${afiliados.map((a) => `<option value="${a.id}">${SM.esc(a.nome)} — ${Number(a.comissao_presencial_pct)}% presencial</option>`).join('')}</select>
+          <span class="pequeno suave">Com guia presente, vale a comissão presencial dele nesta venda.</span></div>
+        <div class="campo"><label>Observação</label><textarea id="obs" rows="2"></textarea></div>
         <button class="botao largo" id="registrar">Registrar venda</button>
         <p class="pequeno suave">A venda gera as parcelas automaticamente e aparece no app do lojista.</p>
       </aside>
@@ -66,12 +78,12 @@ SM.rota('f/vender', async (tela) => {
     const p = produtos.find((x) => x.id === ev.target.value);
     SM.$('#s-var').innerHTML = p ? p.produto_variacoes.filter((v) => v.ativo).sort((a, b) => a.cor.localeCompare(b.cor) || SM.ordemTamanho(a.tamanho) - SM.ordemTamanho(b.tamanho))
       .map((v) => `<option value="${v.id}">${SM.esc(v.cor)} • ${SM.esc(v.tamanho)}${v.estoque != null ? ` (${v.estoque})` : ''}</option>`).join('') : '';
-    SM.$('#s-preco').value = p ? Number(p.preco_promocional ?? p.preco) : '';
+    SM.$('#s-preco').value = p ? SM.moeda.formatar(p.preco_promocional ?? p.preco) : '';
   });
   SM.$('#add-linha').addEventListener('click', () => {
     const p = produtos.find((x) => x.id === SM.$('#s-prod').value);
     const v = p?.produto_variacoes.find((x) => x.id === SM.$('#s-var').value);
-    const qtd = parseInt(SM.$('#s-qtd').value, 10), preco = Number(SM.$('#s-preco').value);
+    const qtd = parseInt(SM.$('#s-qtd').value, 10), preco = SM.moeda.ler(SM.$('#s-preco').value);
     if (!p || !v || !(qtd > 0) || !(preco >= 0)) return SM.aviso('Escolha produto, cor/tamanho, quantidade e preço.', 'erro');
     linhas.push({ variacao_id: v.id, quantidade: qtd, preco_unitario: preco, rotulo: `${p.nome} — ${v.cor} ${v.tamanho}` });
     atualizarResumo();
@@ -104,8 +116,9 @@ SM.rota('f/vender', async (tela) => {
     if (!linhas.length) return SM.aviso('Adicione ao menos um item.', 'erro');
     try {
       const id = await SM.q(SM.db.rpc('registrar_venda_presencial', { p_fornecedor: f.id, p_lojista: cliente.id,
-        p_itens: linhas.map(({ rotulo, ...l }) => l), p_forma: SM.$('#forma').value, p_prazos: SM.$('#prazos').value, p_observacao: SM.$('#obs').value || null }));
-      SM.aviso('Venda registrada e garantida!', 'ok');
+        p_itens: linhas.map(({ rotulo, ...l }) => l), p_forma: SM.$('#forma').value, p_prazos: SM.$('#prazos').value, p_observacao: SM.$('#obs').value || null,
+        p_entregue: SM.$('#entregue').checked, p_data: SM.$('#data-venda').value || null, p_afiliado: SM.$('#guia').value || null }));
+      SM.aviso(SM.$('#entregue').checked ? 'Venda registrada como entregue e garantida!' : 'Venda registrada! Agora é só despachar.', 'ok');
       SM.ir(`#/f/pedido/${id}`);
     } catch (e) { SM.erro(e); }
   }));
@@ -192,7 +205,7 @@ SM.rota('f/marketing', async (tela) => {
         <div class="grade-campos">
           <div class="campo inteiro"><label>Produto</label><select name="produto_id" required>${produtos.map((p) => `<option value="${p.id}">${SM.esc(p.referencia || '')} — ${SM.esc(p.nome)}</option>`).join('')}</select></div>
           <div class="campo"><label>Dias</label><input name="dias" type="number" min="1" max="60" value="7"></div>
-          <div class="campo"><label>Investimento por dia (R$)</label><input name="valor" type="number" min="10" step="5" value="20"></div>
+          <div class="campo"><label>Investimento por dia (R$)</label>${SM.moeda.campo('valor', 20)}</div>
         </div>
         <div class="margem-box pequeno" id="estimativa"></div>
         <button class="botao">Solicitar impulsionamento</button>
@@ -227,7 +240,7 @@ SM.rota('f/marketing', async (tela) => {
 
   const fi = SM.$('#f-imp');
   const estimar = () => {
-    const dias = Number(fi.dias.value) || 0, v = Number(fi.valor.value) || 0;
+    const dias = Number(fi.dias.value) || 0, v = SM.moeda.ler(fi.valor.value) || 0;
     SM.$('#estimativa').innerHTML = `Investimento total <b>${SM.reais(dias * v)}</b> • estimativa de <b>${Math.round(dias * v * 9).toLocaleString('pt-BR')}</b> visualizações
       e <b>${Math.round(dias * v * 0.65)}</b> cliques de lojistas.`;
   };
@@ -239,7 +252,7 @@ SM.rota('f/marketing', async (tela) => {
       try {
         await SM.q(SM.db.from('impulsionamentos').insert({ fornecedor_id: f.id, produto_id: fi.produto_id.value,
           inicio: new Date().toISOString().slice(0, 10), fim: new Date(Date.now() + (dias - 1) * 86400000).toISOString().slice(0, 10),
-          valor_diario: Number(fi.valor.value), status: 'pendente' }));
+          valor_diario: SM.moeda.ler(fi.valor.value) || 0, status: 'pendente' }));
         SM.aviso('Solicitação enviada! O shopping aprova em instantes.', 'ok'); SM.mostrarTela();
       } catch (e) { SM.erro(e); }
     });
@@ -275,7 +288,7 @@ SM.rota('f/loja', async (tela) => {
           <div class="campo"><label>Localização no shopping</label><input name="localizacao" value="${SM.esc(f.localizacao)}"></div>
           <div class="campo"><label>WhatsApp</label><input name="whatsapp" value="${SM.esc(f.whatsapp)}"></div>
           <div class="campo"><label>Instagram</label><input name="instagram" value="${SM.esc(f.instagram)}"></div>
-          <div class="campo"><label>Pedido mínimo (R$)</label><input name="pedido_minimo_valor" type="number" min="0" step="1" value="${Number(f.pedido_minimo_valor)}"></div>
+          <div class="campo"><label>Pedido mínimo (R$)</label>${SM.moeda.campo('pedido_minimo_valor', f.pedido_minimo_valor)}</div>
           <div class="campo"><label>Pedido mínimo (peças)</label><input name="pedido_minimo_pecas" type="number" min="0" value="${f.pedido_minimo_pecas}"></div>
           <div class="campo inteiro"><label>Apresentação</label><textarea name="descricao" rows="3">${SM.esc(f.descricao)}</textarea></div>
         </div>
@@ -285,8 +298,8 @@ SM.rota('f/loja', async (tela) => {
         <div class="capa-info" style="margin:0"><div class="logo">${SM.foto(f.logo_url, f.nome_fantasia)}</div></div>
         <label class="botao secundario mt">Trocar logo<input type="file" accept="image/*" hidden id="logo"></label>
         <h2 class="mt">Plano</h2>
-        ${f.plano === 'premium' ? '<p><span class="etiqueta info">Premium</span> Selo de marca premium, prioridade na vitrine e relatórios avançados.</p>'
-          : `<p class="pequeno">Plano <b>Básico</b>. No <b>Premium</b> sua marca ganha selo, aparece primeiro na vitrine e recebe relatórios de tendência por região.</p>
+        ${f.plano === 'premium' ? '<p><span class="etiqueta info">Premium</span> Sua marca tem o selo "Marca premium" e aparece entre as primeiras na lista de marcas da vitrine.</p>'
+          : `<p class="pequeno">Plano <b>Básico</b>. No <b>Premium</b> sua marca ganha o selo "Marca premium" e aparece entre as primeiras na lista de marcas da vitrine.</p>
              <a class="botao pequeno" target="_blank" rel="noopener" href="${SM.linkWhats('54999999999', `Olá! Quero conhecer o plano Premium para a ${f.nome_fantasia}.`)}">Quero ser Premium</a>`}
       </div>
       <div class="cartao c12"><h2>Formas de pagamento que você aceita</h2>
@@ -310,7 +323,7 @@ SM.rota('f/loja', async (tela) => {
   SM.$('#f-loja').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const d = Object.fromEntries(new FormData(ev.target));
-    d.pedido_minimo_valor = Number(d.pedido_minimo_valor || 0); d.pedido_minimo_pecas = Number(d.pedido_minimo_pecas || 0);
+    d.pedido_minimo_valor = SM.moeda.ler(d.pedido_minimo_valor) || 0; d.pedido_minimo_pecas = Number(d.pedido_minimo_pecas || 0);
     SM.ocupado(SM.$('button', ev.target), async () => {
       try { SM.estado.fornecedor = { ...(await SM.q(SM.db.from('fornecedores').update(d).eq('id', f.id).select().single())), papel: f.papel };
         SM.aviso('Perfil salvo!', 'ok'); } catch (e) { SM.erro(e); }
