@@ -10,36 +10,38 @@ SM.modoTelaCheia = (ligado) => {
   document.body.classList.toggle('sem-menu', ligado);
   SM.$('#topo').hidden = ligado;
   SM.$('#menu-baixo').hidden = ligado;
-  if (ligado) SM.$('#faixa').hidden = true;
+  if (ligado) { SM.$('#faixa').hidden = true; delete document.body.dataset.portal; }
 };
 
 
 /* =====================================================================
-   BLOCO 02 — CARREGA QUEM É A PESSOA E QUAL LOJA ELA USA
+   BLOCO 02 — CARREGA QUEM É A PESSOA, SUA LOJA E SEU FORNECEDOR
    ===================================================================== */
 SM.carregarAcesso = async () => {
   SM.estado.acesso = await SM.q(SM.db.rpc('meu_acesso'));
   const lojas = SM.estado.acesso.lojistas || [];
-  const escolhida = localStorage.getItem('serramoda-loja');
-  const loja = lojas.find((l) => l.id === escolhida) || lojas[0];
+  const forns = SM.estado.acesso.fornecedores || [];
+  const loja = lojas.find((l) => l.id === localStorage.getItem('serramoda-loja')) || lojas[0];
+  const forn = forns.find((f) => f.id === localStorage.getItem('serramoda-forn')) || forns[0];
 
-  SM.estado.lojista = loja
-    ? await SM.q(SM.db.from('lojistas').select('*').eq('id', loja.id).single())
-    : null;
-  if (SM.estado.lojista) {
-    SM.estado.lojista.papel = loja.papel;
-    localStorage.setItem('serramoda-loja', loja.id);
-  }
-  SM.atualizarFaixa();
+  const [lojista, fornecedor] = await Promise.all([
+    loja ? SM.q(SM.db.from('lojistas').select('*').eq('id', loja.id).single()) : null,
+    forn ? SM.q(SM.db.from('fornecedores').select('*').eq('id', forn.id).single()) : null,
+  ]);
+  SM.estado.lojista = lojista ? { ...lojista, papel: loja.papel } : null;
+  SM.estado.fornecedor = fornecedor ? { ...fornecedor, papel: forn.papel } : null;
+  if (loja) localStorage.setItem('serramoda-loja', loja.id);
+  if (forn) localStorage.setItem('serramoda-forn', forn.id);
+  delete document.body.dataset.portal;   // força remontar os menus
   SM.atualizarCarrinhoQtd();
 };
 
-SM.atualizarFaixa = () => {
+SM.atualizarFaixa = (portal = 'lojista') => {
   const faixa = SM.$('#faixa');
   const l = SM.estado.lojista;
   faixa.className = 'faixa';
   faixa.hidden = true;
-  if (!l) return;
+  if (portal !== 'lojista' || !l) return;
   if (l.situacao === 'pendente') {
     faixa.textContent = 'Seu cadastro está em análise pelo shopping. Você já pode ver o catálogo e montar o carrinho; '
       + 'a finalização do pedido é liberada após a aprovação.';
@@ -67,12 +69,13 @@ SM.telaEntrada = (tela, modo = 'entrar') => {
   <div class="entrada-pagina">
     <section class="entrada-lado">
       <img src="icone.svg" alt="" style="width:56px;margin-bottom:1rem">
-      <h1>Serra Moda Atacado</h1>
-      <p>Todas as confecções e malharias do shopping, sem sair da sua loja.</p>
+      <small style="letter-spacing:.14em;color:#d9c4b8;font-weight:600">GRUPO SERRA MODA • FARROUPILHA/RS</small>
+      <h1>O atacado da Serra Gaúcha, na palma da mão.</h1>
+      <p>Todas as marcas do shopping num só app — com compra garantida, crédito a prazo e entrega em todo o Brasil.</p>
       <ul>
-        <li>Compre de vários fornecedores num só carrinho</li>
-        <li>Repita pedidos e reponha estoque em poucos cliques</li>
-        <li>Acompanhe entregas e contas a pagar num só lugar</li>
+        <li><b>Lojista:</b> compre de várias marcas num só carrinho, repita pedidos e controle suas contas</li>
+        <li><b>Fornecedor:</b> receba pedidos, registre vendas do balcão, acompanhe clientes e recebíveis</li>
+        <li><b>Shopping:</b> painel executivo, crédito garantido, afiliados e mídia no app</li>
       </ul>
     </section>
     <section class="entrada-form">
@@ -97,12 +100,21 @@ SM.telaEntrada = (tela, modo = 'entrar') => {
           ${modo === 'esqueci' ? '<button class="link" data-modo="entrar">Voltar para entrar</button>' : ''}
         </p>
         <div id="msg-entrada" class="pequeno suave centro"></div>
+        ${modo === 'entrar' ? `<div class="margem-box centro pequeno" style="margin-bottom:0">
+          Quer conhecer antes? <b>Entre na demonstração</b> e navegue pelos três portais.<br>
+          <button type="button" class="botao secundario pequeno mt" id="entrar-demo">Entrar na demonstração</button></div>` : ''}
       </div>
     </section>
   </div>`;
 
   SM.$$('[data-modo]', tela).forEach((b) =>
     b.addEventListener('click', () => SM.telaEntrada(tela, b.dataset.modo)));
+  SM.$('#entrar-demo')?.addEventListener('click', () => {
+    const f = SM.$('#form-entrada');
+    f.email.value = 'lojista.demo@example.com';
+    f.senha.value = 'demo-serramoda-26';
+    f.requestSubmit();
+  });
 
   SM.$('#form-entrada').addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -224,9 +236,13 @@ SM.buscarCep = async (f) => {
 SM.aoEntrar = async () => {
   try {
     await SM.carregarAcesso();
-    SM.modoTelaCheia(!SM.estado.lojista);
-    if (SM.estado.lojista) SM.atualizarFaixa();
   } catch (e) { SM.erro(e); }
+  // Sem endereço definido: abre o último portal usado (ou o primeiro disponível)
+  if (!location.hash || location.hash === '#/' || location.hash.includes('access_token')) {
+    const portais = SM.meusPortais();
+    const p = portais.includes(localStorage.getItem('serramoda-portal')) ? localStorage.getItem('serramoda-portal') : portais[0];
+    if (p) { location.hash = `#/${SM.portais[p].prefixo}${SM.portais[p].inicio}`; return; }
+  }
   SM.mostrarTela();
 };
 
@@ -234,6 +250,8 @@ SM.sair = async () => {
   await SM.db.auth.signOut();
   SM.estado.usuario = null;
   SM.estado.lojista = null;
+  SM.estado.fornecedor = null;
+  SM.estado.acesso = null;
   location.hash = '';
   SM.mostrarTela();
 };

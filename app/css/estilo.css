@@ -323,3 +323,173 @@ body.sem-menu .tela { max-width: none; padding: 0; }
   .grade-produtos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
   .tela { padding: 1rem .75rem 6rem; }
 }
+
+
+/* =====================================================================
+   BLOCO 12 — ESTRUTURA DOS PORTAIS (topo, troca de portal, menu lateral)
+   ===================================================================== */
+.menu-topo a svg { display: none; }
+.troca-portal { display: flex; background: rgba(255,255,255,.1); border-radius: 999px; padding: 3px; gap: 2px; }
+.troca-portal button { border: 0; background: none; color: #e8dcd5; padding: .38rem .8rem; border-radius: 999px;
+                       font-size: .82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.troca-portal button.ativo { background: #fff; color: var(--marca); }
+.corpo { display: flex; align-items: flex-start; }
+.corpo .tela { flex: 1; min-width: 0; }
+.menu-lateral { display: none; }
+body[data-portal="fornecedor"] .menu-lateral, body[data-portal="admin"] .menu-lateral {
+  display: flex; flex-direction: column; gap: 2px; width: 232px; flex: none; position: sticky;
+  top: var(--topo-altura); height: calc(100vh - var(--topo-altura)); overflow-y: auto;
+  padding: 1rem .75rem; background: #fff; border-right: 1px solid var(--linha);
+}
+.menu-lateral a { display: flex; align-items: center; gap: .7rem; padding: .6rem .75rem; border-radius: 10px;
+                  text-decoration: none; color: var(--texto-suave); font-weight: 500; font-size: .93rem; }
+.menu-lateral a:hover { background: #f6f2ef; color: var(--texto); }
+.menu-lateral a.ativo { background: #fbefe7; color: var(--destaque-escuro); font-weight: 650; }
+.menu-lateral a svg { width: 20px; height: 20px; }
+.lateral-titulo { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-suave);
+                  padding: .25rem .75rem .6rem; font-weight: 700; }
+body[data-portal="fornecedor"] .tela, body[data-portal="admin"] .tela { max-width: 1320px; padding: 1.5rem 1.75rem 6rem; }
+
+
+/* =====================================================================
+   BLOCO 13 — INDICADORES, GRÁFICOS E RANKINGS
+   ===================================================================== */
+.indicadores.quatro { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.indicador { position: relative; overflow: hidden; }
+.indicador b { display: block; font-size: 1.45rem; letter-spacing: -.01em; margin-top: .15rem; }
+.indicador.destaque { background: linear-gradient(135deg, #2b2024, #4b2f39); color: #fff; }
+.indicador.destaque small, .indicador.destaque .suave { color: #e3cfc4; }
+.variacao { font-size: .78rem; font-weight: 600; }
+.variacao.sobe { color: var(--ok); } .variacao.desce { color: var(--erro); }
+.indicador.destaque .variacao.sobe { color: #8fe0b0; }
+.grade-painel { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; }
+.grade-painel > * { grid-column: span 12; }
+.grade-painel .c8 { grid-column: span 8; } .grade-painel .c6 { grid-column: span 6; }
+.grade-painel .c4 { grid-column: span 4; } .grade-painel .c12 { grid-column: span 12; }
+.grade-painel .cartao + .cartao { margin-top: 0; }
+.cartao h2 { font-size: 1.02rem; display: flex; align-items: center; gap: .5rem; }
+.cartao h2 .espaco + a, .cartao h2 a.ver { font-size: .82rem; font-weight: 500; color: var(--destaque-escuro); }
+.grafico { display: block; overflow: visible; }
+.grafico .eixo { font-size: 11px; fill: var(--texto-suave); font-family: inherit; }
+.grafico-dica { position: fixed; z-index: 80; pointer-events: none; background: var(--texto); color: #fff;
+                padding: .45rem .65rem; border-radius: 8px; font-size: .82rem; line-height: 1.35; box-shadow: var(--sombra); }
+.legenda { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .82rem; color: var(--texto-suave); margin: .25rem 0 .5rem; }
+.legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .35rem; vertical-align: -1px; }
+.participacao { display: flex; height: 12px; border-radius: 999px; overflow: hidden; gap: 2px; background: #fff; margin: .5rem 0 .25rem; }
+.participacao span { display: block; height: 100%; }
+.ranking { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.ranking li > a, .ranking li { display: flex; gap: .65rem; align-items: center; text-decoration: none; }
+.ranking .pos { width: 22px; height: 22px; border-radius: 50%; background: #f1ebe7; font-size: .75rem; font-weight: 700;
+                display: flex; align-items: center; justify-content: center; flex: none; }
+.ranking .mini { width: 38px; height: 38px; border-radius: 8px; overflow: hidden; flex: none; }
+.ranking .mini .foto { height: 100%; } .ranking .mini .foto-vazia { font-size: .8rem; }
+.ranking .texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ranking .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: .9rem; }
+.trilho { height: 6px; background: #f3ede9; border-radius: 999px; overflow: hidden; }
+.trilho span { display: block; height: 100%; background: var(--destaque); border-radius: 999px; }
+.alerta-card { display: flex; gap: .75rem; align-items: center; padding: .8rem 1rem; border-radius: 12px; text-decoration: none;
+               background: #fff4e0; color: #7a4d0b; font-weight: 600; font-size: .92rem; }
+.alerta-card.info { background: #e6eff6; color: var(--info); }
+.alerta-card.ok { background: #e3f3ea; color: var(--ok); }
+.alerta-card.erro { background: #fdecea; color: var(--erro); }
+.alerta-card b { font-size: 1.4rem; }
+.alertas { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+
+
+/* =====================================================================
+   BLOCO 14 — VITRINE DO LOJISTA (destaque, patrocinados, reposição, pontos)
+   ===================================================================== */
+.carrossel { position: relative; border-radius: 18px; overflow: hidden; aspect-ratio: 1200 / 400; background: var(--marca); }
+.carrossel a { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; }
+.carrossel a.ativo { opacity: 1; }
+.carrossel img { width: 100%; height: 100%; object-fit: cover; }
+.carrossel .pontos { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+.carrossel .pontos button { width: 8px; height: 8px; border-radius: 999px; border: 0; background: rgba(255,255,255,.5); padding: 0; cursor: pointer; }
+.carrossel .pontos button.ativo { width: 22px; background: #fff; }
+.faixa-rolagem { display: grid; grid-auto-flow: column; grid-auto-columns: 172px; gap: .9rem; overflow-x: auto;
+                 padding: .25rem .1rem .75rem; scrollbar-width: thin; }
+.selo-produto { position: absolute; top: 8px; left: 8px; background: rgba(43,32,36,.85); color: #fff; font-size: .68rem;
+                font-weight: 700; padding: .2rem .5rem; border-radius: 999px; letter-spacing: .02em; }
+.selo-produto.claro { background: rgba(255,255,255,.92); color: var(--texto); }
+.produto-card { position: relative; transition: transform .15s, box-shadow .15s; }
+.produto-card:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(43,32,36,.12); }
+.cartao-pontos { background: linear-gradient(135deg, #2b2024 0%, #5a3a45 60%, #a65f39 100%); color: #fff; border-radius: 16px;
+                 padding: 1.1rem 1.25rem; display: grid; gap: .35rem; }
+.cartao-pontos small { color: #ead9cf; }
+.cartao-pontos .barra { background: rgba(255,255,255,.2); }
+.cartao-pontos .barra span { background: #f3c9a8; }
+.atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+.atalho { background: #fff; border-radius: 14px; box-shadow: var(--sombra); padding: .9rem; text-decoration: none;
+          display: flex; flex-direction: column; gap: .35rem; font-weight: 600; font-size: .92rem; }
+.atalho svg { color: var(--destaque-escuro); }
+.atalho small { color: var(--texto-suave); font-weight: 400; }
+.margem-box { background: #f6f2ef; border-radius: 12px; padding: .85rem 1rem; margin: .75rem 0; }
+.margem-box .linha-flex b { font-size: 1.1rem; }
+.margem-box input[type=range] { width: 100%; accent-color: var(--destaque); }
+.capa-loja { border-radius: 18px; overflow: hidden; position: relative; aspect-ratio: 1200 / 360; background: var(--marca); }
+.capa-loja img { width: 100%; height: 100%; object-fit: cover; }
+.capa-info { display: flex; gap: 1rem; align-items: flex-end; margin: -46px 1.25rem 0; position: relative; flex-wrap: wrap; }
+.capa-info .logo { width: 92px; height: 92px; border-radius: 50%; overflow: hidden; border: 4px solid #fff; box-shadow: var(--sombra); flex: none; }
+.capa-info .logo .foto { height: 100%; }
+
+
+/* =====================================================================
+   BLOCO 15 — GESTÃO (kanban de pedidos, tabelas, formulários, editor)
+   ===================================================================== */
+.kanban { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: .9rem; overflow-x: auto; align-items: start; }
+.coluna { background: #f3ede9; border-radius: 14px; padding: .65rem; min-height: 200px; }
+.coluna h3 { font-size: .85rem; display: flex; justify-content: space-between; padding: .2rem .35rem .6rem; margin: 0; }
+.coluna .pedido-mini { background: #fff; border-radius: 10px; padding: .7rem .75rem; box-shadow: var(--sombra); display: block;
+                       text-decoration: none; margin-bottom: .55rem; font-size: .88rem; }
+.coluna .pedido-mini b { display: block; }
+.coluna .pedido-mini .linha-flex { justify-content: space-between; margin-top: .25rem; }
+.tabela tr.clicavel { cursor: pointer; }
+.tabela tr.clicavel:hover td { background: #faf6f3; }
+.tabela .mini-foto { width: 40px; height: 52px; border-radius: 6px; overflow: hidden; }
+.tabela .mini-foto .foto { height: 100%; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; }
+.avatar .foto { height: 100%; } .avatar .foto-vazia { font-size: .8rem; }
+.filtros { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
+.filtros .entrada { width: auto; min-width: 180px; }
+.editor-grade input { width: 64px; }
+.fotos-editor { display: flex; gap: .6rem; flex-wrap: wrap; }
+.fotos-editor .foto-item { width: 96px; position: relative; border-radius: 10px; overflow: hidden; }
+.fotos-editor .foto-item .foto { aspect-ratio: 3/4; }
+.fotos-editor .foto-item button { position: absolute; top: 4px; right: 4px; border: 0; border-radius: 50%; width: 24px; height: 24px;
+                                  background: rgba(0,0,0,.6); color: #fff; cursor: pointer; }
+.fotos-editor label.adicionar { width: 96px; aspect-ratio: 3/4; border: 2px dashed var(--linha); border-radius: 10px; display: flex;
+                                align-items: center; justify-content: center; cursor: pointer; color: var(--texto-suave); font-size: .8rem; text-align: center; }
+.pdv { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1.25rem; align-items: start; }
+.simulador { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+.simulador .resultado { background: linear-gradient(135deg, #2b2024, #4b2f39); color: #fff; border-radius: 14px; padding: 1rem 1.1rem; }
+.simulador .resultado small { color: #e3cfc4; }
+.simulador .resultado b { font-size: 1.5rem; display: block; }
+.dica-ia { display: flex; gap: .6rem; align-items: flex-start; background: #f2eefb; color: #4b3a7a; border-radius: 12px;
+           padding: .75rem .9rem; font-size: .9rem; }
+.dica-ia svg { flex: none; color: #6a4ce2; }
+
+
+/* =====================================================================
+   BLOCO 16 — CELULAR (novos componentes)
+   ===================================================================== */
+@media (max-width: 1100px) {
+  .grade-painel .c8, .grade-painel .c6, .grade-painel .c4 { grid-column: span 12; }
+}
+@media (max-width: 860px) {
+  body[data-portal="fornecedor"] .menu-lateral, body[data-portal="admin"] .menu-lateral { display: none; }
+  body[data-portal="fornecedor"] .tela, body[data-portal="admin"] .tela { padding: 1rem .75rem 6rem; }
+  .troca-portal button { padding: .32rem .55rem; font-size: .74rem; }
+  .menu-baixo a span { font-size: .68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70px; }
+  .kanban { grid-template-columns: repeat(4, 240px); }
+  .pdv { grid-template-columns: 1fr; }
+  .carrossel { border-radius: 14px; }
+  .topo { flex-wrap: wrap; height: auto; min-height: var(--topo-altura); padding: .55rem .75rem; row-gap: .5rem; }
+  .busca-topo { order: 9; flex-basis: 100%; max-width: none; }
+  .capa-info { margin-top: -36px; } .capa-info .logo { width: 72px; height: 72px; }
+}
+.indicador.destaque .variacao.desce { color: #ffb3a8; }
+svg.grafico { width: 100%; height: auto; stroke: none; fill: none; }
+.menu-mais { position: fixed; bottom: calc(64px + env(safe-area-inset-bottom)); right: .75rem; z-index: 30; background: #fff;
+  border-radius: 14px; box-shadow: 0 8px 30px rgba(43,32,36,.18); padding: .4rem; display: grid; min-width: 210px; }
+.menu-mais a { flex-direction: row !important; gap: .6rem !important; padding: .65rem .8rem !important; font-size: .92rem !important; color: var(--texto) !important; }
+.menu-mais a span { max-width: none !important; font-size: .92rem !important; }

@@ -199,16 +199,87 @@ SM.ocupado = async (botao, acao) => {
 
 
 /* =====================================================================
-   BLOCO 06 — NAVEGAÇÃO ENTRE TELAS (endereços com #/)
-   Ex.: #/produto/ID   #/catalogo?cat=ID&q=blusa
+   BLOCO 06 — PORTAIS E MENUS (Lojista, Fornecedor, Shopping)
+   Endereços: #/catalogo (lojista)  #/f/pedidos (fornecedor)  #/a/painel (shopping)
+   ===================================================================== */
+SM.icones = {
+  inicio: 'M3 11 12 4l9 7v9h-6v-6H9v6H3z', catalogo: 'M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z',
+  pedidos: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4', financeiro: 'M3 6h18v12H3zM3 10h18M7 15h3',
+  conta: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0', painel: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
+  produtos: 'M20 7 12 3 4 7v10l8 4 8-4zM4 7l8 4 8-4M12 11v10', vender: 'M3 3h18v4H3zM5 7v14h14V7M9 12h6',
+  clientes: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6',
+  marketing: 'M3 11v2a2 2 0 0 0 2 2h2l5 4V5L7 9H5a2 2 0 0 0-2 2zM16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14',
+  loja: 'M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6', lojistas: 'M3 9l1.5-5h15L21 9M3 9h18v11H3zM8 13h8',
+  fornecedores: 'M2 20h20M4 20V9l5-3v4l5-3v4l5-3v12', garantia: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4',
+  afiliados: 'M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M23 11h-6',
+  comissoes: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+};
+SM.svgIcone = (nome) => `<svg viewBox="0 0 24 24"><path d="${SM.icones[nome] || SM.icones.inicio}"/></svg>`;
+
+SM.portais = {
+  lojista: { nome: 'Lojista', sub: 'Atacado', prefixo: '', inicio: 'inicio',
+    menu: [['inicio', 'Início'], ['catalogo', 'Catálogo'], ['pedidos', 'Pedidos'], ['financeiro', 'Financeiro'], ['conta', 'Conta']] },
+  fornecedor: { nome: 'Fornecedor', sub: 'Fornecedor', prefixo: 'f/', inicio: 'painel',
+    menu: [['painel', 'Painel'], ['pedidos', 'Pedidos'], ['produtos', 'Produtos'], ['vender', 'Venda no balcão', 'Balcão'],
+           ['clientes', 'Clientes'], ['financeiro', 'Financeiro'], ['marketing', 'Marketing'], ['loja', 'Minha loja']] },
+  admin: { nome: 'Shopping', sub: 'Gestão do shopping', prefixo: 'a/', inicio: 'painel',
+    menu: [['painel', 'Painel'], ['lojistas', 'Lojistas'], ['fornecedores', 'Fornecedores', 'Marcas'], ['garantia', 'Crédito e garantia', 'Crédito'],
+           ['afiliados', 'Afiliados'], ['marketing', 'Marketing'], ['comissoes', 'Comissões']] },
+};
+
+// Quais portais esta pessoa pode usar
+SM.meusPortais = () => {
+  const a = SM.estado.acesso || {};
+  return [SM.estado.lojista && 'lojista', (a.fornecedores || []).length && 'fornecedor', a.admin && 'admin'].filter(Boolean);
+};
+
+SM.montarMenus = (portal) => {
+  const P = SM.portais[portal];
+  const link = ([rota, nome, curto], usarCurto) => `<a href="#/${P.prefixo}${rota}" data-rota="${P.prefixo}${rota}">${SM.svgIcone(rota)}<span>${usarCurto && curto ? curto : nome}</span></a>`;
+  SM.$('#marca-sub').textContent = P.sub;
+  SM.$('#menu-topo').innerHTML = portal === 'lojista' ? P.menu.map((m) => link(m)).join('') : '';
+  SM.$('#menu-lateral').innerHTML = portal === 'lojista' ? '' : `
+    <div class="lateral-titulo">${portal === 'admin' ? 'Grupo Serra Moda' : SM.esc(SM.estado.fornecedor?.nome_fantasia || '')}</div>
+    ${P.menu.map((m) => link(m)).join('')}`;
+  // Celular: até 5 itens; se houver mais, os 4 primeiros + "Mais" (abre o restante)
+  const cabe = P.menu.length <= 5;
+  SM.$('#menu-baixo').innerHTML = (cabe ? P.menu : P.menu.slice(0, 4)).map((m) => link(m, true)).join('')
+    + (cabe ? '' : `<a href="#" id="botao-mais"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Mais</span></a>
+       <div id="menu-mais" class="menu-mais" hidden>${P.menu.slice(4).map((m) => link(m)).join('')}</div>`);
+  SM.$('#botao-mais')?.addEventListener('click', (ev) => { ev.preventDefault(); SM.$('#menu-mais').hidden = !SM.$('#menu-mais').hidden; });
+  SM.$('#menu-mais')?.addEventListener('click', () => { SM.$('#menu-mais').hidden = true; });
+  document.body.dataset.portal = portal;
+  SM.$('#busca-topo').hidden = portal !== 'lojista';
+  SM.$('.botao-carrinho').hidden = portal !== 'lojista';
+  const portais = SM.meusPortais();
+  SM.$('#troca-portal').hidden = portais.length < 2;
+  SM.$('#troca-portal').innerHTML = portais.map((p) =>
+    `<button data-portal="${p}" class="${p === portal ? 'ativo' : ''}">${SM.portais[p].nome}</button>`).join('');
+};
+
+SM.$('#troca-portal').addEventListener('click', (ev) => {
+  const p = ev.target.dataset.portal;
+  if (!p) return;
+  localStorage.setItem('serramoda-portal', p);
+  SM.ir(`#/${SM.portais[p].prefixo}${SM.portais[p].inicio}`);
+});
+
+
+/* =====================================================================
+   BLOCO 07 — NAVEGAÇÃO ENTRE TELAS
    ===================================================================== */
 SM.rotas = {};
 SM.rota = (nome, funcao) => { SM.rotas[nome] = funcao; };
 
 SM.lerEndereco = () => {
   const [caminho, busca] = location.hash.replace(/^#\/?/, '').split('?');
-  const [nome, param] = caminho.split('/');
-  return { nome: nome || 'inicio', param: param ? decodeURIComponent(param) : null,
+  const partes = caminho.split('/').filter(Boolean);
+  let portal = 'lojista';
+  if (partes[0] === 'f') { portal = 'fornecedor'; partes.shift(); }
+  else if (partes[0] === 'a') { portal = 'admin'; partes.shift(); }
+  const P = SM.portais[portal];
+  const nome = partes[0] && !partes[0].includes('=') ? partes[0] : P.inicio;
+  return { portal, nome, chave: P.prefixo + nome, param: partes[1] ? decodeURIComponent(partes[1]) : null,
            busca: new URLSearchParams(busca || '') };
 };
 
@@ -218,23 +289,60 @@ SM.ir = (endereco) => {
 };
 
 SM.mostrarTela = async () => {
-  const tela = SM.$('#tela');
+  // Cada troca de tela usa uma área nova: se uma tela anterior terminar de carregar
+  // depois, ela escreve numa área que já saiu da página e não sobrescreve a atual.
+  const antiga = SM.$('#tela');
+  const tela = antiga.cloneNode(false);
+  antiga.replaceWith(tela);
   if (!SM.estado.usuario) return SM.telaEntrada(tela);
-  if (!SM.estado.lojista) return SM.telaCadastroLoja(tela);
+  const portais = SM.meusPortais();
+  if (!portais.length) return SM.telaCadastroLoja(tela);
 
-  const { nome, param, busca } = SM.lerEndereco();
-  const funcao = SM.rotas[nome] || SM.rotas.inicio;
-  SM.$$('[data-rota]').forEach((a) => a.classList.toggle('ativo', a.dataset.rota === nome));
+  const { portal, chave, param, busca } = SM.lerEndereco();
+  if (!portais.includes(portal)) {                    // portal sem acesso: vai para o primeiro permitido
+    const p = portais.includes(localStorage.getItem('serramoda-portal')) ? localStorage.getItem('serramoda-portal') : portais[0];
+    return SM.ir(`#/${SM.portais[p].prefixo}${SM.portais[p].inicio}`);
+  }
+  localStorage.setItem('serramoda-portal', portal);
+  SM.modoTelaCheia(false);
+  if (document.body.dataset.portal !== portal) SM.montarMenus(portal);
+  SM.atualizarFaixa(portal);
+  const funcao = SM.rotas[chave] || SM.rotas[SM.portais[portal].prefixo + SM.portais[portal].inicio];
+  SM.$$('[data-rota]').forEach((a) => a.classList.toggle('ativo', a.dataset.rota === chave));
   tela.innerHTML = SM.carregando();
   window.scrollTo(0, 0);
   try { await funcao(tela, param, busca); }
-  catch (e) { SM.erro(e); tela.innerHTML = SM.vazio('Não foi possível carregar esta tela.',
+  catch (e) { if (!tela.isConnected) return; SM.erro(e); tela.innerHTML = SM.vazio('Não foi possível carregar esta tela.',
     '<button class="botao secundario" onclick="SM.mostrarTela()">Tentar de novo</button>'); }
 };
 
 window.addEventListener('hashchange', () => {
   // Ao trocar de tela: some com avisos de erro antigos e limpa a busca fora do catálogo
   SM.$$('.aviso.erro').forEach((a) => a.remove());
-  if (SM.lerEndereco().nome !== 'catalogo') SM.$('#busca-topo input').value = '';
+  if (SM.lerEndereco().chave !== 'catalogo') SM.$('#busca-topo input').value = '';
   SM.mostrarTela();
 });
+
+
+/* =====================================================================
+   BLOCO 08 — PEÇAS DE TELA REAPROVEITÁVEIS (indicadores, títulos, números)
+   ===================================================================== */
+SM.variacao = (atual, anterior) => {
+  if (!Number(anterior)) return '';
+  const v = ((atual - anterior) / anterior) * 100;
+  return `<span class="variacao ${v >= 0 ? 'sobe' : 'desce'}">${v >= 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(0)}% vs mês anterior</span>`;
+};
+SM.indicador = (rotulo, valor, extra = '', classe = '') =>
+  `<div class="indicador ${classe}"><small>${rotulo}</small><b>${valor}</b>${extra ? `<div class="pequeno suave">${extra}</div>` : ''}</div>`;
+SM.compacto = (v) => {
+  const n = Number(v || 0);
+  if (Math.abs(n) >= 1e6) return 'R$ ' + (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi';
+  if (Math.abs(n) >= 1e4) return 'R$ ' + (n / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil';
+  return SM.reais(n);
+};
+SM.mesCurto = (aaaamm) => {
+  const [a, m] = aaaamm.split('-');
+  return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(m) - 1] + '/' + a.slice(2);
+};
+SM.cabecalho = (titulo, sub = '', acoes = '') => `<div class="titulo-tela"><div><h1>${titulo}</h1>${sub ? `<p class="suave" style="margin:0">${sub}</p>` : ''}</div>
+  <span class="espaco"></span>${acoes}</div>`;

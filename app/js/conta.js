@@ -43,6 +43,8 @@ SM.rota('conta', async (tela) => {
         <div class="campo"><label>Bairro</label><input name="bairro" value="${SM.esc(l.bairro)}"></div>
         <div class="campo"><label>Cidade</label><input name="cidade" value="${SM.esc(l.cidade)}"></div>
         <div class="campo"><label>UF</label><input name="uf" maxlength="2" value="${SM.esc(l.uf)}" style="text-transform:uppercase"></div>
+        <div class="campo"><label>Markup padrão da loja (preço de venda ÷ custo)</label>
+          <input name="markup_padrao" type="number" step="0.1" min="1" max="10" value="${Number(l.markup_padrao || 2.2)}"></div>
       </div>
       ${dono ? '<button class="botao" type="submit">Salvar alterações</button>'
         : '<p class="pequeno suave">Só o responsável pela loja pode alterar estes dados.</p>'}
@@ -89,6 +91,50 @@ SM.rota('conta', async (tela) => {
       try {
         await SM.q(SM.db.rpc('vincular_membro', { p_email: email, p_lojista: l.id, p_papel: 'equipe' }));
         SM.aviso(`Acesso liberado para ${email}.`, 'ok');
+        SM.mostrarTela();
+      } catch (e) { SM.erro(e); }
+    });
+  });
+});
+
+
+/* =====================================================================
+   BLOCO 02 — AGENDAR VISITA AO SHOPPING (com o consultor/afiliado)
+   ===================================================================== */
+SM.rota('visita', async (tela) => {
+  const l = SM.estado.lojista;
+  const visitas = await SM.q(SM.db.from('visitas').select('*').eq('lojista_id', l.id).order('data', { ascending: false }));
+  const amanha = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const nomes = { solicitada: ['Aguardando confirmação', 'alerta'], confirmada: ['Confirmada', 'ok'],
+                  realizada: ['Realizada', 'info'], cancelada: ['Cancelada', 'erro'] };
+  tela.innerHTML = `${SM.cabecalho('Visitar o shopping', 'Quer ver as peças de perto? Agende sua visita e um consultor do Grupo Serra Moda recebe você.')}
+    <div class="grade-painel">
+      <form id="form-visita" class="cartao c6">
+        <h2>Nova visita</h2>
+        <div class="grade-campos">
+          <div class="campo"><label>Data</label><input type="date" name="data" required min="${amanha}" value="${amanha}"></div>
+          <div class="campo"><label>Quantas pessoas</label><input type="number" name="pessoas" min="1" max="60" value="2"></div>
+          <div class="campo inteiro"><label>O que você procura?</label>
+            <textarea name="observacao" rows="3" placeholder="Ex.: tricô feminino e jeans, quero conhecer as marcas novas"></textarea></div>
+        </div>
+        <button class="botao" type="submit">Solicitar visita</button>
+        <p class="pequeno suave">Seus pedidos feitos na visita entram no app automaticamente — com a garantia do shopping.</p>
+      </form>
+      <div class="cartao c6"><h2>Minhas visitas</h2>
+        ${visitas.length ? `<div class="lista">${visitas.map((v) => `<div class="linha-flex"><b>${SM.data(v.data)}</b>
+          <span class="suave pequeno">${v.pessoas} pessoa(s)</span><span class="espaco"></span>
+          <span class="etiqueta ${nomes[v.status][1]}">${nomes[v.status][0]}</span></div>`).join('')}</div>`
+          : '<p class="suave">Nenhuma visita agendada ainda.</p>'}
+      </div>
+    </div>`;
+  SM.$('#form-visita').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(ev.target));
+    SM.ocupado(SM.$('button', ev.target), async () => {
+      try {
+        await SM.q(SM.db.from('visitas').insert({ lojista_id: l.id, afiliado_id: l.afiliado_id, data: d.data,
+          pessoas: Number(d.pessoas) || 1, observacao: d.observacao || null }));
+        SM.aviso('Visita solicitada! O shopping vai confirmar pelo WhatsApp.', 'ok');
         SM.mostrarTela();
       } catch (e) { SM.erro(e); }
     });

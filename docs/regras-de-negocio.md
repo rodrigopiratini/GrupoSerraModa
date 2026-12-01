@@ -69,3 +69,40 @@
 - [ ] Prazo de tolerância antes de o fornecedor poder registrar inadimplência (hoje: 1 dia após o vencimento).
 - [ ] Gateway de pagamento para Pix/cartão com divisão automática (Asaas, Pagar.me, Mercado Pago...).
 - [ ] Expedição consolidada no shopping (fase 3).
+
+## 8. Funcionalidades que diferenciam a plataforma
+
+### Lojista
+- **Vitrine inteligente:** banners de campanha, "Mais vendidos do shopping" (ranking real dos últimos 30 dias),
+  "Hora de repor" (baseado no histórico de compras da loja) e produtos patrocinados.
+- **Simulador de margem:** em cada produto, o lojista escolhe o markup e vê o preço sugerido e o lucro por peça;
+  no carrinho, o lucro bruto estimado do pedido inteiro.
+- **Enviar para o cliente final:** mensagem pronta de WhatsApp com foto e preço da loja do lojista (não o de atacado).
+- **Serra Pontos:** cashback de 1% das compras entregues, com níveis Bronze, Prata e Ouro (fidelização).
+- **Agendar visita ao shopping:** o lojista agenda e o afiliado (ex-guia) que o indicou acompanha — o presencial continua, agora registrado.
+
+### Fornecedor
+- **Painel:** vendas do mês x mês anterior, ticket, clientes ativos, recebíveis, e "economia vs. guia".
+- **Sugestões automáticas:** produto campeão para impulsionar, clientes sumidos para reativar, produtos parados para promoção.
+- **Pedidos em quadro (kanban):** novos → separação → enviados → entregues, com frete, desconto, rastreio e romaneio.
+- **Venda no balcão:** registra a venda presencial (com pré-cadastro do lojista) e já gera parcelas e garantia.
+- **Clientes (CRM):** ativos, esfriando e sumidos, com mensagem de reativação pronta no WhatsApp.
+- **Marketing:** impulsionar produto (mídia paga, com visualizações, cliques e custo por clique) e criar promoções.
+- **Minha loja:** perfil, logo, pedido mínimo, condições de pagamento por cliente e plano Premium.
+
+### Shopping
+- **Painel executivo:** vendas por canal (app x presencial), receita do shopping (comissões + mídia),
+  economia gerada aos fornecedores, alcance por estado, categorias em alta, crédito e mídia.
+- **Simulador do modelo de negócio:** compara o modelo antigo (3% + 10% guia) com a plataforma.
+- **Lojistas:** aprovação, limite de crédito com barra de uso, bloqueio com motivo.
+- **Fornecedores:** plano (Básico/Premium), comissão e situação editáveis na hora.
+- **Crédito e garantia:** exposição, atraso, fila de acionamentos (cobrir, recusar, recuperado).
+- **Afiliados:** ranking, comissões e link de indicação (`?ref=CODIGO`).
+- **Marketing:** campanhas com banner, aprovação de anúncios e confirmação de visitas.
+- **Comissões:** fechamento mensal por fornecedor, com exportação para planilha.
+
+## 9. Fontes de receita do shopping na plataforma
+1. Comissão por venda (configurável por fornecedor).
+2. Mídia no app (produtos impulsionados, cobrança por dia).
+3. Plano Premium para fornecedores (mensalidade).
+4. Futuro: antecipação de recebíveis e frete consolidado.

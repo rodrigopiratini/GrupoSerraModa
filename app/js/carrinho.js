@@ -33,7 +33,7 @@ SM.carregarCarrinho = async () => {
     fornIds.length ? SM.q(SM.db.from('fornecedores')
       .select('id,nome_fantasia,logo_url,situacao,pedido_minimo_valor,pedido_minimo_pecas,whatsapp').in('id', fornIds)) : [],
     fornIds.length ? SM.q(SM.db.from('condicoes_pagamento').select('id,fornecedor_id,lojista_id,forma,prazos,descricao')
-      .in('fornecedor_id', fornIds).eq('ativo', true).order('forma')) : [],
+      .in('fornecedor_id', fornIds).eq('ativo', true).or(`lojista_id.is.null,lojista_id.eq.${lojista}`).order('forma')) : [],
     SM.q(SM.db.rpc('resumo_credito', { p_lojista: lojista })),
   ]);
 
@@ -131,6 +131,11 @@ SM.rota('carrinho', async (tela) => {
         <h2>Resumo</h2>
         ${grupos.map((g) => `<div class="linha-total"><span>${SM.esc(g.f.nome_fantasia)}</span><span>${SM.reais(g.subtotal)}</span></div>`).join('')}
         <div class="linha-total forte"><span>Total</span><span>${SM.reais(totalGeral)}</span></div>
+        <div class="margem-box pequeno">
+          Revendendo com markup <b>${Number(l.markup_padrao || 2.2).toFixed(1)}x</b>, este pedido vira
+          <b>${SM.reais(totalGeral * Number(l.markup_padrao || 2.2))}</b> em vendas na sua loja —
+          <b style="color:var(--ok)">${SM.reais(totalGeral * (Number(l.markup_padrao || 2.2) - 1))} de lucro bruto</b>.
+        </div>
         <p class="pequeno suave">Frete combinado com cada fornecedor na confirmação.</p>
         <div class="pequeno" style="background:#f6f2ef;border-radius:10px;padding:.6rem .75rem;margin:.75rem 0">
           Crédito a prazo disponível: <b>${SM.reais(credito.disponivel)}</b>

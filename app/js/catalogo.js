@@ -13,9 +13,12 @@ SM.precoHtml = (p) => p.preco_promocional != null && Number(p.preco_promocional)
   ? `<span class="preco"><del>${SM.reais(p.preco)}</del>${SM.reais(p.preco_promocional)}</span>`
   : `<span class="preco">${SM.reais(p.preco)}</span>`;
 
-SM.cartaoProduto = (p) => `
-  <a class="produto-card" href="#/produto/${p.id}">
+// selo: etiqueta sobre a foto (ex.: "Patrocinado"); imp: id do anúncio (conta o clique)
+SM.cartaoProduto = (p, selo = '', claro = false, imp = '') => `
+  <a class="produto-card" href="#/produto/${p.id}" ${imp ? `onclick="SM.db.rpc('registrar_impulsionamento',{p_ids:['${imp}'],p_tipo:'clique'})"` : ''}>
     ${SM.foto(SM.primeiraFoto(p.produto_fotos), p.nome)}
+    ${selo ? `<span class="selo-produto ${claro ? 'claro' : ''}">${SM.esc(selo)}</span>` : ''}
+    ${p.preco_promocional != null && !selo ? '<span class="selo-produto" style="background:#c0392b">Oferta</span>' : ''}
     <div class="info">
       <span class="forn">${SM.esc(p.fornecedores?.nome_fantasia || '')}</span>
       <span class="nome">${SM.esc(p.nome)}</span>
@@ -25,7 +28,7 @@ SM.cartaoProduto = (p) => `
   </a>`;
 
 SM.gradeProdutos = (lista) => lista.length
-  ? `<div class="grade-produtos">${lista.map(SM.cartaoProduto).join('')}</div>`
+  ? `<div class="grade-produtos">${lista.map((p) => SM.cartaoProduto(p)).join('')}</div>`
   : SM.vazio('Nenhum produto encontrado.');
 
 // Ordem natural de tamanhos: PP, P, M, G, GG... depois números, depois o resto
@@ -42,48 +45,88 @@ SM.limparBusca = (t) => String(t || '').replace(/[,()%*\\]/g, ' ').trim();
 
 
 /* =====================================================================
-   BLOCO 02 — TELA INÍCIO
+   BLOCO 02 — TELA INÍCIO (vitrine inteligente do lojista)
    ===================================================================== */
 SM.rota('inicio', async (tela) => {
-  const [promos, categorias, fornecedores, destaques, novidades] = await Promise.all([
+  const lojista = SM.estado.lojista.id;
+  const hoje = new Date().toISOString().slice(0, 10);
+  const [promos, categorias, fornecedores, novidades, maisVend, repos, pontos, patroc] = await Promise.all([
     SM.q(SM.db.from('promocoes').select('id,titulo,descricao,banner_url,desconto_pct,fornecedor_id,fim')
-      .order('inicio', { ascending: false }).limit(8)),
+      .eq('ativo', true).order('inicio', { ascending: false }).limit(6)),
     SM.q(SM.db.from('categorias').select('id,nome').eq('ativo', true).order('ordem')),
-    SM.q(SM.db.from('fornecedores').select('id,nome_fantasia,logo_url,localizacao')
-      .eq('situacao', 'ativo').order('nome_fantasia').limit(12)),
-    SM.q(SM.db.from('produtos').select(SM.camposProduto).eq('ativo', true).eq('destaque', true)
-      .order('atualizado_em', { ascending: false }).limit(12)),
-    SM.q(SM.db.from('produtos').select(SM.camposProduto).eq('ativo', true)
-      .order('criado_em', { ascending: false }).limit(12)),
+    SM.q(SM.db.from('fornecedores').select('id,nome_fantasia,logo_url,localizacao,plano')
+      .eq('situacao', 'ativo').order('plano', { ascending: false }).order('nome_fantasia').limit(12)),
+    SM.q(SM.db.from('produtos').select(SM.camposProduto).eq('ativo', true).order('criado_em', { ascending: false }).limit(12)),
+    SM.q(SM.db.rpc('mais_vendidos', { p_dias: 30, p_limite: 12 })),
+    SM.q(SM.db.rpc('sugestoes_reposicao', { p_lojista: lojista, p_limite: 10 })),
+    SM.q(SM.db.rpc('serra_pontos', { p_lojista: lojista })),
+    SM.q(SM.db.from('impulsionamentos').select('id,produto_id').eq('status', 'ativo').lte('inicio', hoje).gte('fim', hoje).limit(8)),
   ]);
 
-  const nome = SM.estado.lojista.nome_fantasia;
+  // Busca os produtos dos rankings numa consulta só
+  const ids = [...new Set([...maisVend.map((m) => m.produto_id), ...repos.map((r) => r.produto_id), ...patroc.map((p) => p.produto_id)])];
+  const prods = ids.length ? await SM.q(SM.db.from('produtos').select(SM.camposProduto).in('id', ids)) : [];
+  const porId = Object.fromEntries(prods.map((p) => [p.id, p]));
+  const top = maisVend.map((m, i) => porId[m.produto_id] && { ...porId[m.produto_id], selo: `#${i + 1} • ${m.quantidade} peças` }).filter(Boolean);
+  const reposicao = repos.map((r) => porId[r.produto_id] && { ...porId[r.produto_id],
+    selo: r.pedidos > 1 ? `Comprou ${r.pedidos}x` : `Há ${r.dias_desde} dias`, seloClaro: true }).filter(Boolean);
+  const patrocinados = patroc.map((p) => porId[p.produto_id] && { ...porId[p.produto_id], selo: 'Patrocinado', seloClaro: true, imp: p.id }).filter(Boolean);
+  if (patroc.length) SM.db.rpc('registrar_impulsionamento', { p_ids: patroc.map((p) => p.id), p_tipo: 'impressao' }).then(() => {});
+
+  const faixa = (lista) => `<div class="faixa-rolagem">${lista.map((p) => SM.cartaoProduto(p, p.selo, p.seloClaro, p.imp)).join('')}</div>`;
+  const prox = pontos.proximo ? Math.min(100, (pontos.compras_12m / pontos.proximo) * 100) : 100;
+
   tela.innerHTML = `
-    <h1>Olá, ${SM.esc(nome)}!</h1>
-    <p class="suave">O que vamos comprar hoje?</p>
-
-    ${promos.length ? `<div class="promos mt">${promos.map((p) => `
-      <a class="promo" href="${p.fornecedor_id ? `#/fornecedor/${p.fornecedor_id}` : `#/catalogo?promo=${p.id}`}"
-         ${p.banner_url ? `style="background-image:linear-gradient(transparent,rgba(0,0,0,.55)),url('${SM.esc(SM.urlFoto(p.banner_url))}')"` : ''}>
-        ${p.desconto_pct ? `<span class="desconto">até ${Number(p.desconto_pct)}% OFF</span>` : ''}
-        <h3>${SM.esc(p.titulo)}</h3>
-        ${p.descricao ? `<span class="pequeno">${SM.esc(p.descricao)}</span>` : ''}
-        ${p.fim ? `<span class="pequeno">Até ${SM.data(p.fim)}</span>` : ''}
-      </a>`).join('')}</div>` : ''}
-
-    <div class="chips mt">
-      ${categorias.map((c) => `<a class="chip" href="#/catalogo?cat=${c.id}">${SM.esc(c.nome)}</a>`).join('')}
+    <div class="linha-flex mb" style="align-items:flex-end">
+      <div><h1 style="margin:0">Olá, ${SM.esc(SM.estado.lojista.nome_fantasia)}!</h1>
+        <p class="suave" style="margin:.2rem 0 0">${fornecedores.length} marcas da Serra Gaúcha com preço de fábrica, sem sair da sua loja.</p></div>
     </div>
 
-    ${destaques.length ? `<div class="secao"><h2>Destaques</h2><a href="#/catalogo">ver tudo</a></div>
-      ${SM.gradeProdutos(destaques)}` : ''}
+    ${promos.length ? `<div class="carrossel" id="carrossel">
+      ${promos.map((p, i) => `<a class="${i ? '' : 'ativo'}" href="${p.fornecedor_id ? `#/fornecedor/${p.fornecedor_id}` : `#/catalogo?promo=${p.id}`}">
+        ${p.banner_url ? `<img src="${SM.esc(SM.urlFoto(p.banner_url))}" alt="${SM.esc(p.titulo)}">`
+          : `<div class="promo" style="height:100%"><h3>${SM.esc(p.titulo)}</h3></div>`}</a>`).join('')}
+      <div class="pontos">${promos.map((_, i) => `<button data-i="${i}" class="${i ? '' : 'ativo'}" aria-label="Banner ${i + 1}"></button>`).join('')}</div>
+    </div>` : ''}
 
-    <div class="secao"><h2>Fornecedores</h2><a href="#/fornecedores">ver todos</a></div>
-    ${fornecedores.length ? `<div class="grade-fornecedores">${fornecedores.map(SM.cartaoFornecedor).join('')}</div>`
-      : SM.vazio('Os fornecedores estão chegando!')}
+    <div class="grade-painel mt">
+      <div class="c4"><div class="cartao-pontos">
+        <small>Serra Pontos • nível ${SM.esc(pontos.nivel)}</small>
+        <b style="font-size:1.6rem">${SM.reais(pontos.saldo)}</b>
+        <small>de cashback para usar nas próximas compras</small>
+        ${pontos.proximo ? `<div class="barra"><span style="width:${prox}%"></span></div>
+          <small>Faltam ${SM.reais(pontos.proximo - pontos.compras_12m)} em compras para o nível ${pontos.nivel === 'Bronze' ? 'Prata' : 'Ouro'}</small>` : '<small>Você está no nível máximo!</small>'}
+      </div></div>
+      <div class="c8"><div class="atalhos">
+        <a class="atalho" href="#/pedidos">${SM.svgIcone('pedidos')}Repetir pedido<small>Recompre em 2 cliques</small></a>
+        <a class="atalho" href="#reposicao">${SM.svgIcone('produtos')}Reposição<small>${reposicao.length} sugestões para você</small></a>
+        <a class="atalho" href="#/favoritos"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Favoritos<small>Sua lista de desejos</small></a>
+        <a class="atalho" href="#/visita"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16M9 3v4M15 3v4"/></svg>Visitar o shopping<small>Agende com um consultor</small></a>
+      </div></div>
+    </div>
 
-    <div class="secao"><h2>Novidades</h2><a href="#/catalogo">ver tudo</a></div>
+    <div class="chips mt">${categorias.map((c) => `<a class="chip" href="#/catalogo?cat=${c.id}">${SM.esc(c.nome)}</a>`).join('')}</div>
+
+    ${top.length ? `<div class="secao"><h2>🔥 Mais vendidos do shopping</h2><span class="suave pequeno">últimos 30 dias</span></div>${faixa(top)}` : ''}
+    ${reposicao.length ? `<div class="secao" id="reposicao"><h2>Hora de repor</h2><span class="suave pequeno">com base no que você mais compra</span></div>${faixa(reposicao)}` : ''}
+    ${patrocinados.length ? `<div class="secao"><h2>Em destaque</h2></div>${faixa(patrocinados)}` : ''}
+
+    <div class="secao"><h2>Marcas do shopping</h2><a href="#/fornecedores">ver todas</a></div>
+    <div class="grade-fornecedores">${fornecedores.map(SM.cartaoFornecedor).join('')}</div>
+
+    <div class="secao"><h2>Lançamentos</h2><a href="#/catalogo">ver catálogo</a></div>
     ${SM.gradeProdutos(novidades)}`;
+
+  // Carrossel automático
+  const slides = SM.$$('#carrossel > a', tela), bolas = SM.$$('#carrossel .pontos button', tela);
+  let atual = 0;
+  const mostrar = (i) => { atual = i; slides.forEach((s, k) => s.classList.toggle('ativo', k === i)); bolas.forEach((b, k) => b.classList.toggle('ativo', k === i)); };
+  bolas.forEach((b) => b.addEventListener('click', (ev) => { ev.preventDefault(); mostrar(Number(b.dataset.i)); }));
+  if (slides.length > 1) {
+    const t = setInterval(() => { if (!document.body.contains(tela.querySelector('#carrossel'))) return clearInterval(t); mostrar((atual + 1) % slides.length); }, 5000);
+    window.addEventListener('hashchange', () => clearInterval(t), { once: true });
+  }
+  SM.$('a[href="#reposicao"]', tela).addEventListener('click', (ev) => { ev.preventDefault(); SM.$('#reposicao')?.scrollIntoView({ behavior: 'smooth' }); });
 });
 
 SM.cartaoFornecedor = (f) => `
@@ -172,7 +215,7 @@ SM.rota('catalogo', async (tela, _param, busca) => {
     await SM.ocupado(ev.target, async () => {
       pagina += 1;
       const mais = await SM.q(SM.consultaCatalogo(busca, pagina));
-      SM.$('#resultado .grade-produtos').insertAdjacentHTML('beforeend', mais.map(SM.cartaoProduto).join(''));
+      SM.$('#resultado .grade-produtos').insertAdjacentHTML('beforeend', mais.map((p) => SM.cartaoProduto(p)).join(''));
       if (mais.length < SM.cfg.porPagina) ev.target.hidden = true;
     });
   });
@@ -232,6 +275,15 @@ SM.rota('produto', async (tela, id) => {
         <h1 class="mt">${SM.esc(p.nome)}</h1>
         <div style="font-size:1.3rem">${SM.precoHtml(p)} <span class="suave pequeno">por peça</span></div>
 
+        <div class="margem-box">
+          <div class="linha-flex"><b>Simulador de margem</b><span class="espaco"></span>
+            <span class="pequeno suave">markup <b id="mk-valor">${Number(SM.estado.lojista.markup_padrao || 2.2).toFixed(1)}</b>x</span></div>
+          <input type="range" id="markup" min="1.5" max="3.5" step="0.1" value="${Number(SM.estado.lojista.markup_padrao || 2.2)}">
+          <div class="linha-flex pequeno"><span>Preço sugerido na sua loja: <b id="mk-preco"></b></span><span class="espaco"></span>
+            <span>Lucro por peça: <b id="mk-lucro" style="color:var(--ok)"></b></span></div>
+        </div>
+        <button class="botao secundario pequeno" id="compartilhar">Enviar para meu cliente no WhatsApp</button>
+
         <a class="info-fornecedor" href="#/fornecedor/${f.id}">
           <div style="width:44px;height:44px;border-radius:50%;overflow:hidden">${SM.foto(f.logo_url, f.nome_fantasia)}</div>
           <div><b>${SM.esc(f.nome_fantasia)}</b><br>
@@ -270,6 +322,26 @@ SM.rota('produto', async (tela, id) => {
 
   // Soma de peças e valor enquanto digita
   const preco = Number(p.preco_promocional ?? p.preco);
+
+  // Simulador de margem: preço de revenda arredondado para ,90
+  const precoRevenda = (mk) => Math.max(Math.ceil(preco * mk) - 0.1, preco);
+  const atualizarMargem = () => {
+    const mk = Number(SM.$('#markup').value);
+    SM.$('#mk-valor').textContent = mk.toFixed(1);
+    SM.$('#mk-preco').textContent = SM.reais(precoRevenda(mk));
+    SM.$('#mk-lucro').textContent = SM.reais(precoRevenda(mk) - preco);
+  };
+  SM.$('#markup').addEventListener('input', atualizarMargem);
+  atualizarMargem();
+
+  // Mensagem pronta para o lojista mandar ao cliente final (com o preço da loja dele, não o de atacado)
+  SM.$('#compartilhar').addEventListener('click', () => {
+    const coresTxt = cores.join(', ');
+    const texto = `✨ *${p.nome}*\nCores: ${coresTxt}\nTamanhos: ${tamanhos.join(', ')}\n`
+      + `Por apenas *${SM.reais(precoRevenda(Number(SM.$('#markup').value)))}*\n`
+      + `Veja a foto: ${SM.urlFoto(fotos[0]?.url) || ''}\n\nPeça já o seu! — ${SM.estado.lojista.nome_fantasia}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+  });
   const somar = () => {
     const pecas = SM.$$('[data-var]', tela).reduce((s, i) => s + (parseInt(i.value, 10) || 0), 0);
     const el = SM.$('#soma-produto');
@@ -315,13 +387,14 @@ SM.rota('produto', async (tela, id) => {
 
 
 /* =====================================================================
-   BLOCO 06 — PÁGINA DO FORNECEDOR
+   BLOCO 06 — PÁGINA DO FORNECEDOR (vitrine da marca)
    ===================================================================== */
 SM.rota('fornecedor', async (tela, id) => {
-  const [f, produtos] = await Promise.all([
+  const [f, produtos, promos] = await Promise.all([
     SM.q(SM.db.from('fornecedores').select('*').eq('id', id).single()),
     SM.q(SM.db.from('produtos').select(SM.camposProduto).eq('fornecedor_id', id).eq('ativo', true)
       .order('destaque', { ascending: false }).order('criado_em', { ascending: false }).limit(200)),
+    SM.q(SM.db.from('promocoes').select('titulo,descricao,desconto_pct').eq('fornecedor_id', id).eq('ativo', true)),
   ]);
   const whats = SM.linkWhats(f.whatsapp, `Olá! Sou da loja ${SM.estado.lojista.nome_fantasia} (Serra Moda Atacado).`);
   const minimo = [
@@ -331,18 +404,24 @@ SM.rota('fornecedor', async (tela, id) => {
 
   tela.innerHTML = `
     <a class="voltar" href="javascript:history.back()">‹ Voltar</a>
-    <div class="cartao mt linha-flex" style="gap:1rem">
-      <div style="width:84px;height:84px;border-radius:50%;overflow:hidden;flex:none">${SM.foto(f.logo_url, f.nome_fantasia)}</div>
-      <div style="flex:1;min-width:200px">
-        <h1 style="margin:0">${SM.esc(f.nome_fantasia)}</h1>
-        ${f.localizacao ? `<div class="suave">${SM.esc(f.localizacao)}</div>` : ''}
-        <div class="pequeno mt">${minimo ? `Pedido mínimo: <b>${minimo}</b>` : 'Sem pedido mínimo'}</div>
-        ${f.descricao ? `<p class="pequeno suave" style="white-space:pre-line">${SM.esc(f.descricao)}</p>` : ''}
+    <div class="capa-loja mt">${f.capa_url ? `<img src="${SM.esc(SM.urlFoto(f.capa_url))}" alt="">` : ''}</div>
+    <div class="capa-info">
+      <div class="logo">${SM.foto(f.logo_url, f.nome_fantasia)}</div>
+      <div style="flex:1;min-width:200px;padding-bottom:.25rem">
+        <h1 style="margin:0">${SM.esc(f.nome_fantasia)} ${f.plano === 'premium' ? '<span class="etiqueta info">Marca premium</span>' : ''}</h1>
+        <div class="suave">${SM.esc(f.localizacao || '')}</div>
       </div>
       <div class="linha-flex">
         ${whats ? `<a class="botao secundario" target="_blank" rel="noopener" href="${whats}">WhatsApp</a>` : ''}
-        ${f.instagram ? `<a class="botao secundario" target="_blank" rel="noopener"
-          href="https://instagram.com/${SM.esc(f.instagram.replace(/^@/, ''))}">Instagram</a>` : ''}
+        ${f.instagram ? `<a class="botao secundario" target="_blank" rel="noopener" href="https://instagram.com/${SM.esc(f.instagram.replace(/^@/, ''))}">Instagram</a>` : ''}
+      </div>
+    </div>
+    <div class="cartao mt">
+      ${f.descricao ? `<p style="margin-top:0;white-space:pre-line">${SM.esc(f.descricao)}</p>` : ''}
+      <div class="linha-flex pequeno">
+        <span class="etiqueta">${minimo ? `Pedido mínimo: ${minimo}` : 'Sem pedido mínimo'}</span>
+        <span class="etiqueta ok">Compra garantida pelo shopping</span>
+        ${promos.map((p) => `<span class="etiqueta alerta">${SM.esc(p.titulo)}${p.desconto_pct ? ` • até ${Number(p.desconto_pct)}% OFF` : ''}</span>`).join('')}
       </div>
     </div>
     <div class="secao"><h2>Produtos</h2><span class="suave">${produtos.length}</span></div>
