@@ -43,7 +43,7 @@ SM.g.escala = (max) => {
    BLOCO 02 — ÁREA COM LINHA (evolução no tempo)
    dados: [{ rotulo, valor, dica? }]
    ===================================================================== */
-SM.g.area = (el, dados, { formato = SM.compacto, altura = 220, nome = '' } = {}) => {
+SM.g.area = (el, dados, { formato = SM.compacto, altura = 220, nome = '', aoClicar = null } = {}) => {
   if (!el || !dados.length) return;
   const W = Math.max(320, el.clientWidth || 600), H = altura, m = { t: 12, r: 12, b: 26, l: 64 };
   const [, ymax] = SM.g.escala(Math.max(...dados.map((d) => d.valor), 0));
@@ -78,6 +78,15 @@ SM.g.area = (el, dados, { formato = SM.compacto, altura = 220, nome = '' } = {})
       r.left + (x(i) / W) * r.width, r.top + (y(dados[i].valor) / H) * r.height);
   };
   svg.querySelector('.alvo').addEventListener('pointermove', mover);
+  if (aoClicar) {   // clique num mês abre o detalhe daquele ponto
+    svg.querySelector('.alvo').style.cursor = 'pointer';
+    svg.querySelector('.alvo').addEventListener('click', (ev) => {
+      const r = svg.getBoundingClientRect();
+      const px = ((ev.clientX - r.left) / r.width) * W;
+      SM.g.dica.esconder();
+      aoClicar(Math.max(0, Math.min(dados.length - 1, Math.round(((px - m.l) / (W - m.l - m.r)) * (dados.length - 1)))));
+    });
+  }
   svg.querySelector('.alvo').addEventListener('pointerleave', () => {
     mira.setAttribute('opacity', 0); ponto.setAttribute('opacity', 0); SM.g.dica.esconder();
   });
@@ -134,13 +143,13 @@ SM.g.barras = (el, dados, { series = null, formato = SM.compacto, altura = 220 }
 
 /* =====================================================================
    BLOCO 04 — LISTA COM BARRAS (ranking)
-   itens: [{ nome, valor, detalhe?, imagem?, link? }]
+   itens: [{ nome, valor, detalhe?, imagem?, link?, abrir? }]  (abrir = "tipo|valor": clique abre o detalhe)
    ===================================================================== */
 SM.g.ranking = (itens, { formato = SM.reais } = {}) => {
   if (!itens.length) return '<p class="suave pequeno">Sem dados no período.</p>';
   const max = Math.max(...itens.map((i) => Number(i.valor)));
   return `<ol class="ranking">${itens.map((i, n) => `
-    <li>${i.link ? `<a href="${i.link}">` : ''}
+    <li${i.abrir ? ` class="clicavel" data-abrir="${SM.esc(i.abrir)}"` : ''}>${i.link ? `<a href="${i.link}">` : ''}
       <span class="pos">${n + 1}</span>
       ${i.imagem !== undefined ? `<span class="mini">${SM.foto(i.imagem, i.nome)}</span>` : ''}
       <span class="texto"><span class="linha-flex"><b class="nome">${SM.esc(i.nome)}</b><span class="espaco"></span><b>${formato(i.valor)}</b></span>

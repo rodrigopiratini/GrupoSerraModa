@@ -66,52 +66,51 @@ SM.telaEntrada = (tela, modo = 'entrar') => {
     nova: ['Nova senha', 'Salvar nova senha'],
   };
   tela.innerHTML = `
-  <div class="entrada-pagina">
-    <section class="entrada-lado">
-      <img src="img/logo-512.png" alt="Grupo Serra Moda" style="width:132px;height:132px;margin-bottom:1.25rem">
-      <small style="letter-spacing:.14em;color:#bfb8ba;font-weight:600">GRUPO SERRA MODA • FARROUPILHA/RS</small>
-      <h1>O atacado da Serra Gaúcha, na palma da mão.</h1>
-      <p>Todas as marcas do shopping num só app — com compra garantida, crédito a prazo e entrega em todo o Brasil.</p>
-      <ul>
-        <li><b>Lojista:</b> compre de várias marcas num só carrinho, repita pedidos e controle suas contas</li>
-        <li><b>Fornecedor:</b> receba pedidos, registre vendas do balcão, acompanhe clientes e recebíveis</li>
-        <li><b>Shopping:</b> painel executivo, crédito garantido, afiliados e mídia no app</li>
-      </ul>
-      <div class="selo-grupo">
-        <small>Os shoppings do grupo</small>
-        <div class="linha-flex">
-          <img src="img/shopping-585.jpg" alt="Shopping de Atacado 585">
-          <img src="img/farroupilhas-center.jpg" alt="Shopping de Atacado Farroupilha's Center">
-        </div>
-      </div>
-    </section>
-    <section class="entrada-form">
-      <div class="cartao">
+  <div class="entrada-luxo">
+    <div class="luxo-fundo" aria-hidden="true"><span class="luxo-monograma">SM</span><i class="luxo-brilho"></i><i class="luxo-brilho b2"></i></div>
+
+    <header class="luxo-topo">
+      <span class="luxo-marca">SERRAMODA<i></i></span>
+      <span class="luxo-local">Farroupilha · Serra Gaúcha</span>
+    </header>
+
+    <main class="luxo-meio">
+      <section class="luxo-chamada">
+        <small class="luxo-olho">Atacado de moda</small>
+        <h1>A moda da Serra,<br><em>em um só lugar.</em></h1>
+        <div class="luxo-portais"><span>Lojista</span><span>Fornecedor</span><span>Shopping</span></div>
+      </section>
+
+      <section class="luxo-form">
         ${modo === 'entrar' || modo === 'criar' ? `
-        <div class="abas">
+        <div class="luxo-abas">
           <button type="button" data-modo="entrar" class="${modo === 'entrar' ? 'ativo' : ''}">Entrar</button>
           <button type="button" data-modo="criar" class="${modo === 'criar' ? 'ativo' : ''}">Criar conta</button>
         </div>` : `<h2>${textos[modo][0]}</h2>`}
         <form id="form-entrada">
           ${modo !== 'nova' ? `
-          <div class="campo"><label>E-mail</label>
-            <input type="email" name="email" required autocomplete="email"></div>` : ''}
+          <label class="luxo-campo"><span>E-mail</span>
+            <input type="email" name="email" required autocomplete="email" placeholder="voce@sualoja.com.br"></label>` : ''}
           ${modo !== 'esqueci' ? `
-          <div class="campo"><label>${modo === 'nova' ? 'Nova senha' : 'Senha'}</label>
-            <input type="password" name="senha" required minlength="6"
-                   autocomplete="${modo === 'entrar' ? 'current-password' : 'new-password'}"></div>` : ''}
-          <button class="botao largo" type="submit">${textos[modo][1]}</button>
+          <label class="luxo-campo"><span>${modo === 'nova' ? 'Nova senha' : 'Senha'}</span>
+            <input type="password" name="senha" required minlength="6" placeholder="••••••••"
+                   autocomplete="${modo === 'entrar' ? 'current-password' : 'new-password'}"></label>` : ''}
+          <button class="luxo-botao" type="submit">${textos[modo][1]} <span>→</span></button>
         </form>
-        <p class="centro pequeno mt">
-          ${modo === 'entrar' ? '<button class="link" data-modo="esqueci">Esqueci minha senha</button>' : ''}
-          ${modo === 'esqueci' ? '<button class="link" data-modo="entrar">Voltar para entrar</button>' : ''}
-        </p>
-        <div id="msg-entrada" class="pequeno suave centro"></div>
-        ${modo === 'entrar' ? `<div class="margem-box centro pequeno" style="margin-bottom:0">
-          Quer conhecer antes? <b>Entre na demonstração</b> e navegue pelos três portais.<br>
-          <button type="button" class="botao secundario pequeno mt" id="entrar-demo">Entrar na demonstração</button></div>` : ''}
-      </div>
-    </section>
+        <div class="luxo-links">
+          ${modo === 'entrar' ? '<button class="link" data-modo="esqueci">Esqueci a senha</button>' : ''}
+          ${modo === 'esqueci' || modo === 'nova' ? '<button class="link" data-modo="entrar">Voltar</button>' : ''}
+          ${modo === 'entrar' ? '<button type="button" class="link" id="entrar-demo">Ver demonstração</button>' : ''}
+        </div>
+        <div id="msg-entrada" class="pequeno"></div>
+      </section>
+    </main>
+
+    <footer class="luxo-rodape">
+      <span>Shoppings do grupo</span>
+      <img src="img/shopping-585.jpg" alt="Shopping de Atacado 585">
+      <img src="img/farroupilhas-center.jpg" alt="Shopping de Atacado Farroupilha's Center">
+    </footer>
   </div>`;
 
   SM.$$('[data-modo]', tela).forEach((b) =>

@@ -24,33 +24,34 @@ SM.rota('f/painel', async (tela) => {
   tela.innerHTML = `${SM.cabecalho(`${saud}, ${SM.esc(f.nome_fantasia)}!`, new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }),
       '<a class="botao" href="#/f/vender">+ Venda no balcão</a>')}
     <div class="alertas">
-      <a class="alerta-card ${p.pedidos_novos ? '' : 'ok'}" href="#/f/pedidos"><b>${p.pedidos_novos}</b> pedido(s) novo(s) para confirmar</a>
-      <a class="alerta-card info" href="#/f/pedidos"><b>${p.para_enviar}</b> pedido(s) para separar e enviar</a>
-      <a class="alerta-card ${Number(r.vencido) ? 'erro' : 'ok'}" href="#/f/financeiro?f=vencidos"><b>${SM.compacto(r.vencido)}</b> a receber em atraso</a>
-      <a class="alerta-card" href="#/f/clientes?f=sumidos"><b>${p.clientes_sumidos.length}</b> cliente(s) para reativar</a>
+      <a class="alerta-card ${p.pedidos_novos ? '' : 'ok'}" href="#" ${SM.ab('lista', 'novos')}><b>${p.pedidos_novos}</b> pedido(s) novo(s) para confirmar</a>
+      <a class="alerta-card info" href="#" ${SM.ab('lista', 'enviar')}><b>${p.para_enviar}</b> pedido(s) para separar e enviar</a>
+      <a class="alerta-card ${Number(r.vencido) ? 'erro' : 'ok'}" href="#" ${SM.ab('lista', 'atraso')}><b>${SM.compacto(r.vencido)}</b> a receber em atraso</a>
+      <a class="alerta-card" href="#" ${SM.ab('lista', 'sumidos')}><b>${p.clientes_sumidos.length}</b> cliente(s) para reativar</a>
     </div>
     <div class="indicadores quatro">
-      ${SM.indicador('Vendas em 30 dias', SM.reais(k.vendas_mes), SM.variacao(k.vendas_mes, k.vendas_mes_ant), 'destaque')}
-      ${SM.indicador('Pedidos em 30 dias', k.pedidos_mes, `Ticket médio ${SM.reais(k.ticket_medio)}`)}
-      ${SM.indicador('Clientes ativos', k.clientes_90d, 'compraram nos últimos 90 dias')}
-      ${SM.indicador('A receber (30 dias)', SM.reais(r.prox30), `Total em aberto ${SM.compacto(r.aberto)}`)}
-      ${SM.indicador('Economia vs. guia', SM.reais(economia), `Comissão do shopping em 30 dias: ${SM.reais(k.comissao_mes)}`, 'ok')}
+      ${SM.indicador('Vendas em 30 dias', SM.reais(k.vendas_mes), SM.variacao(k.vendas_mes, k.vendas_mes_ant), 'destaque', 'lista|vendas30')}
+      ${SM.indicador('Pedidos em 30 dias', k.pedidos_mes, `Ticket médio ${SM.reais(k.ticket_medio)}`, '', 'lista|vendas30')}
+      ${SM.indicador('Clientes ativos', k.clientes_90d, 'compraram nos últimos 90 dias', '', 'lista|clientes90')}
+      ${SM.indicador('A receber (30 dias)', SM.reais(r.prox30), `Total em aberto ${SM.compacto(r.aberto)}`, '', 'lista|receber30')}
+      ${SM.indicador('Economia vs. guia', SM.reais(economia), `Comissão do shopping em 30 dias: ${SM.reais(k.comissao_mes)}`, 'ok', 'lista|economia')}
     </div>
     <div class="grade-painel">
-      <div class="cartao c8"><h2>Vendas nos últimos 12 meses</h2><div id="g-vendas"></div></div>
+      <div class="cartao c8"><h2>Vendas nos últimos 12 meses <span class="espaco"></span><span class="pequeno suave">clique num mês para detalhar</span></h2><div id="g-vendas"></div></div>
       <div class="cartao c4"><h2>Sugestões para vender mais</h2>
         <div class="lista">${dicas.map((d) => `<div class="dica-ia"><svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6 6l1.5 1.5M16.5 16.5 18 18M6 18l1.5-1.5M16.5 7.5 18 6M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/></svg><span>${d}</span></div>`).join('') || '<p class="suave">Tudo certo por aqui!</p>'}</div>
       </div>
       <div class="cartao c4"><h2>Produtos campeões <span class="espaco"></span><span class="pequeno suave">90 dias</span></h2>
-        ${SM.g.ranking(p.top_produtos.map((x) => ({ nome: x.nome, valor: x.qtd, imagem: x.foto, detalhe: `${SM.esc(x.referencia || '')} • ${SM.reais(x.valor)}`, link: `#/f/produto/${x.id}` })), { formato: (v) => `${v} pç` })}</div>
-      <div class="cartao c4"><h2>Melhores clientes <span class="espaco"></span><span class="pequeno suave">12 meses</span></h2>
-        ${SM.g.ranking(p.top_clientes.map((x) => ({ nome: x.nome, valor: x.valor, detalhe: `${SM.esc(x.cidade || '')}/${x.uf || ''} • ${x.pedidos} pedidos` })), { formato: SM.compacto })}</div>
-      <div class="cartao c4"><h2>Vendas por estado</h2>
-        ${SM.g.ranking(p.por_uf.slice(0, 7).map((x) => ({ nome: x.uf, valor: x.valor })), { formato: SM.compacto })}</div>
+        ${SM.g.ranking(p.top_produtos.map((x) => ({ nome: x.nome, valor: x.qtd, imagem: x.foto, detalhe: `${SM.esc(x.referencia || '')} • ${SM.reais(x.valor)}`, abrir: `produto|${x.id}` })), { formato: (v) => `${v} pç` })}</div>
+      <div class="cartao c4"><h2>Melhores clientes <span class="espaco"></span><a class="ver" href="#" ${SM.ab('lista', 'top_clientes')}>ver todos</a></h2>
+        ${SM.g.ranking(p.top_clientes.map((x) => ({ nome: x.nome, valor: x.valor, detalhe: `${SM.esc(x.cidade || '')}/${x.uf || ''} • ${x.pedidos} pedidos`, abrir: `cliente|${x.id}` })), { formato: SM.compacto })}</div>
+      <div class="cartao c4"><h2>Vendas por estado <span class="espaco"></span><span class="pequeno suave">12 meses</span></h2>
+        ${SM.g.ranking(p.por_uf.slice(0, 7).map((x) => ({ nome: x.uf, valor: x.valor, abrir: `lista|uf:${x.uf}` })), { formato: SM.compacto })}</div>
     </div>`;
 
   const desenhar = () => SM.g.area(SM.$('#g-vendas'), p.serie.map((s) => ({ rotulo: SM.mesCurto(s.mes), valor: Number(s.vendas),
-    dica: `<b>${SM.mesCurto(s.mes)}</b><br>${SM.reais(s.vendas)}<br>${s.pedidos} pedidos` })), { nome: 'Vendas por mês' });
+    dica: `<b>${SM.mesCurto(s.mes)}</b><br>${SM.reais(s.vendas)}<br>${s.pedidos} pedidos<br><i>clique para detalhar</i>` })),
+    { nome: 'Vendas por mês', aoClicar: (i) => SM.abrir('lista', `mes:${p.serie[i].mes}`) });
   desenhar(); SM.g.aoRedimensionar(desenhar);
 });
 
@@ -134,15 +135,15 @@ SM.rota('f/pedidos', async (tela, _p, busca) => {
   if (/^\d+$/.test(q)) c = c.eq('numero', Number(q));
   const pedidos = (await SM.q(c)).map((p) => ({ ...p, lojista_nome: p.lojistas?.nome_fantasia }));
   const porId = Object.fromEntries(pedidos.map((p) => [p.id, p]));
-  const mini = (p) => `<div class="pedido-mini" draggable="${SM.passosDo(p).length ? 'true' : 'false'}" data-id="${p.id}">
-      <a href="#/f/pedido/${p.id}" draggable="false"><b>${SM.esc(p.lojista_nome)}</b></a>
+  const mini = (p) => `<div class="pedido-mini clicavel" draggable="${SM.passosDo(p).length ? 'true' : 'false'}" data-id="${p.id}" ${SM.ab('pedido', p.id)}>
+      <b>${SM.esc(p.lojista_nome)}</b>
       <span class="pequeno suave">nº ${p.numero} • ${SM.esc(p.lojistas?.cidade || '')}/${p.lojistas?.uf || ''}</span>
       <div class="linha-flex"><span class="pequeno">${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}</span><b>${SM.reais(p.total)}</b></div>
       <div class="linha-flex"><span class="pequeno suave">${SM.dataHora(p.criado_em)}</span>
         ${p.origem === 'presencial' ? '<span class="etiqueta">balcão</span>' : '<span class="etiqueta info">app</span>'}</div>
       ${p.garantia_status === 'pendente' ? '<span class="etiqueta alerta">🔒 aguardando liberação do shopping</span>' : ''}</div>`;
 
-  tela.innerHTML = `${SM.cabecalho('Pedidos', 'Arraste o cartão para a próxima etapa. Clique no nome do cliente para ver o pedido completo.',
+  tela.innerHTML = `${SM.cabecalho('Pedidos', 'Arraste o cartão para a próxima etapa, ou clique nele para ver, editar e movimentar o pedido.',
       `<form id="busca-pedido" class="linha-flex"><input class="entrada" name="q" placeholder="Nº do pedido" value="${SM.esc(q)}" style="width:150px"></form>`)}
     <div class="kanban">${SM.colunasKanban.map(([st, nome]) => {
       const lista = pedidos.filter((p) => p.status === st).slice(0, st === 'entregue' ? 15 : 80);
@@ -151,7 +152,7 @@ SM.rota('f/pedidos', async (tela, _p, busca) => {
         ${lista.map(mini).join('') || '<p class="pequeno suave centro vazio-coluna">Nada por aqui</p>'}</div>`;
     }).join('')}</div>
     <div class="zona-cancelar" data-coluna="cancelado">Solte aqui para cancelar o pedido</div>
-    <p class="pequeno suave mt">No celular, abra o pedido para movimentá-lo.</p>`;
+    <p class="pequeno suave mt">No celular, toque no pedido para movimentá-lo e editá-lo.</p>`;
 
   // Arrastar e soltar
   let arrastando = null;
@@ -223,7 +224,8 @@ SM.rota('f/pedido', async (tela, id) => {
       ${p.origem === 'presencial' ? '<span class="etiqueta">Venda no balcão</span>' : '<span class="etiqueta info">Pedido pelo app</span>'}
       ${p.excede_credito ? '<span class="etiqueta erro">Acima do limite de crédito</span>' : ''}
       ${p.garantia_status !== 'nao_se_aplica' ? SM.etiquetaGarantia(p.garantia_status) : ''}
-      <span class="espaco"></span><button class="botao secundario pequeno" onclick="window.print()">Imprimir romaneio</button></div>
+      <span class="espaco"></span><button class="botao pequeno" ${SM.ab('pedido', p.id)}>✎ Editar / gerenciar</button>
+      <button class="botao secundario pequeno" onclick="window.print()">Imprimir romaneio</button></div>
     <div class="carrinho-layout">
       <div>
         <section class="cartao">
@@ -337,9 +339,9 @@ SM.rota('f/clientes', async (tela, _p, busca) => {
   tela.innerHTML = `${SM.cabecalho('Clientes', 'Lojistas que compram de você, com alerta de quem está esfriando.')}
     <div class="chips">${[['todos', 'Todos'], ['ativos', 'Ativos (30 dias)'], ['esfriando', 'Esfriando (31–60)'], ['sumidos', 'Sumidos (+60)']]
       .map(([k, n]) => `<a class="chip ${k === filtro ? 'ativo' : ''}" href="#/f/clientes?f=${k}">${n} • ${contagem[k]}</a>`).join('')}</div>
-    <div class="cartao rolagem"><table class="tabela">
+    <div class="cartao rolagem"><table class="tabela clicavel">
       <thead><tr><th>Cliente</th><th>Cidade</th><th class="num">Pedidos</th><th class="num">Total comprado</th><th>Última compra</th><th>Situação</th><th></th></tr></thead>
-      <tbody>${clientes.map((c) => { const [s, cor] = situacao(c); const w = msg(c); return `<tr>
+      <tbody>${clientes.map((c) => { const [s, cor] = situacao(c); const w = msg(c); return `<tr ${SM.ab('cliente', c.id)}>
         <td><b>${SM.esc(c.nome_fantasia)}</b></td><td>${SM.esc(c.cidade || '')}/${c.uf || ''}</td>
         <td class="num">${c.pedidos}</td><td class="num">${SM.reais(c.total)}</td>
         <td>${SM.data(c.ultima)}<br><span class="pequeno suave">há ${c.dias} dias</span></td>

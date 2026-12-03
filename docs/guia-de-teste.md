@@ -132,15 +132,19 @@ O login de demonstração tem os **três papéis ao mesmo tempo**. No topo da te
 | **Conta** | Dados da loja • **markup padrão** • dar acesso a funcionários • Favoritos • **Visitar o shopping** (agendamento) |
 
 ### 2.2 Portal do Fornecedor
+> **Clique para detalhar:** quase toda informação abre uma janela lateral com o detalhe — indicadores, rankings, meses do gráfico,
+> clientes, pedidos, produtos e parcelas. Dentro dela, clique de novo para aprofundar (pedido → cliente → produto…) e use **Voltar**
+> ou a trilha no topo para retornar. Ao trocar de tela, a janela fecha.
+
 | Tela | O que tem |
 |---|---|
 | **Painel** | Alertas (novos, para enviar, atraso, clientes para reativar) • vendas do mês × mês anterior • ticket médio • clientes ativos • a receber • economia vs. guia • gráfico de 12 meses • **sugestões automáticas** • produtos campeões • melhores clientes • vendas por estado |
-| **Pedidos** | **Quadro** em 4 colunas (Novos, Confirmados/separação, Enviados, Entregues) • busca por número • no detalhe: confirmar com frete/desconto, separar, enviar com rastreio, entregar, cancelar, imprimir romaneio, dar baixa, acionar garantia |
+| **Pedidos** | **Quadro** em 4 colunas (Novos, Confirmados/separação, Enviados, Entregues) • busca por número • **clique no cartão: gestão completa** — movimentar, **✎ Editar pedido** (itens: quantidade, preço, incluir/remover; forma de pagamento e prazos; frete; desconto; transportadora; rastreio; observação — as parcelas em aberto são refeitas sozinhas), parcelas e histórico • no detalhe: confirmar com frete/desconto, separar, enviar com rastreio, entregar, cancelar, imprimir romaneio, dar baixa, acionar garantia |
 | **Produtos** | Lista com estoque, esgotados e desempenho ("🔥 X peças em 90d" / "Parado há 60d") • editor: dados, **fotos pelo celular**, grade de cores e tamanhos com estoque |
 | **Venda no balcão** | Busca o lojista pelo CNPJ (ou pré-cadastra) • adiciona itens • forma e prazos • mostra se está dentro do limite • registra e gera as parcelas |
 | **Clientes** | Todos / Ativos / Esfriando / Sumidos • total comprado e última compra • botão **Reativar** (mensagem pronta no WhatsApp) |
-| **Financeiro** | A receber • em atraso • recebidos • **Garantia** (acionamentos e decisões) • **Comissões** mês a mês com a comparação "se fosse com guia" |
-| **Marketing** | **Impulsionar produto** (dias × valor por dia, com estimativa) • relatório de visualizações, cliques e custo por clique • **criar promoção** |
+| **Financeiro** | A receber • em atraso • recebidos • **clique na parcela: ajustar vencimento, valor e forma, dar baixa com data e valor, estornar baixa, acionar garantia** • **Garantia** (acionamentos e decisões) • **Comissões** mês a mês com a comparação "se fosse com guia" |
+| **Marketing** | **Impulsionar produto** (dias × valor por dia, com estimativa) • relatório de visualizações, cliques e custo por clique • **criar promoção** • **clique na promoção para editar** (título, descrição, %, datas, produtos, pausar, encerrar hoje, excluir) e ver quanto ela vendeu |
 | **Minha loja** | Perfil, logo, pedido mínimo • formas de pagamento (para todos ou condição especial por CNPJ) • plano Premium |
 
 ### 2.3 Portal do Shopping

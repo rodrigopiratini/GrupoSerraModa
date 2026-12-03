@@ -152,10 +152,10 @@ SM.rota('f/financeiro', async (tela, _p, busca) => {
   const recebidosMes = titulos.filter((t) => t.situacao === 'pago' && String(t.pago_em).startsWith(mes));
   const listas = { receber: aReceber, vencidos, recebidos: titulos.filter((t) => t.situacao === 'pago').sort((a, b) => String(b.pago_em).localeCompare(String(a.pago_em))).slice(0, 200) };
 
-  const tabelaTitulos = (lista) => lista.length ? `<div class="cartao rolagem"><table class="tabela">
+  const tabelaTitulos = (lista) => lista.length ? `<div class="cartao rolagem"><p class="pequeno suave" style="margin-top:0">Clique na parcela para ajustar vencimento/valor, dar baixa ou estornar.</p><table class="tabela clicavel">
     <thead><tr><th>Vencimento</th><th>Cliente</th><th>Pedido</th><th>Parcela</th><th>Forma</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead>
-    <tbody>${lista.map((t) => `<tr><td>${SM.data(t.vencimento)}${t.dias_atraso > 0 ? `<br><span class="pequeno" style="color:var(--erro)">${t.dias_atraso}d de atraso</span>` : ''}</td>
-      <td>${SM.esc(t.lojista_nome)}</td><td><a href="#/f/pedido/${t.pedido_id}">nº ${t.pedido_numero}</a></td><td>${t.parcela}/${t.total_parcelas}</td>
+    <tbody>${lista.map((t) => `<tr ${SM.ab('titulo', t.id)}><td>${SM.data(t.vencimento)}${t.dias_atraso > 0 ? `<br><span class="pequeno" style="color:var(--erro)">${t.dias_atraso}d de atraso</span>` : ''}</td>
+      <td><a href="#" ${SM.ab('cliente', t.lojista_id)}>${SM.esc(t.lojista_nome)}</a></td><td><a href="#" ${SM.ab('pedido', t.pedido_id)}>nº ${t.pedido_numero}</a></td><td>${t.parcela}/${t.total_parcelas}</td>
       <td>${SM.esc(SM.nomes.forma[t.forma] || t.forma)}</td><td class="num">${SM.reais(t.valor)}</td><td>${SM.etiqueta('titulo', t.situacao)}</td>
       <td class="direita">${['aberto', 'vencido', 'inadimplente'].includes(t.situacao) ? `<button class="botao secundario pequeno" data-baixa="${t.id}">Dar baixa</button>` : ''}
         ${SM.botaoGarantia(t)}</td></tr>`).join('')}</tbody></table></div>`
@@ -164,20 +164,20 @@ SM.rota('f/financeiro', async (tela, _p, busca) => {
 
   tela.innerHTML = `${SM.cabecalho('Financeiro', 'Recebíveis, garantia do shopping e extrato de comissões.')}
     <div class="indicadores quatro">
-      ${SM.indicador('A receber', SM.reais(soma(aReceber)), `${aReceber.length} parcelas`, 'destaque')}
-      ${SM.indicador('Em atraso', SM.reais(soma(vencidos)), `${vencidos.length} parcelas`, vencidos.length ? 'erro' : 'ok')}
+      ${SM.indicador('A receber', SM.reais(soma(aReceber)), `${aReceber.length} parcelas`, 'destaque', 'lista|aberto')}
+      ${SM.indicador('Em atraso', SM.reais(soma(vencidos)), `${vencidos.length} parcelas`, vencidos.length ? 'erro' : 'ok', 'lista|atraso')}
       ${SM.indicador('Recebido no mês', SM.reais(recebidosMes.reduce((s, t) => s + Number(t.valor_pago || t.valor), 0)))}
       ${SM.indicador('Coberto pela garantia', SM.reais(garantias.filter((g) => g.status === 'coberta').reduce((s, g) => s + Number(g.valor_coberto || 0), 0)), 'valor que o shopping pagou por calotes')}
     </div>
     <div class="chips">${[['receber', 'A receber'], ['vencidos', 'Em atraso'], ['recebidos', 'Recebidos'], ['garantia', 'Garantia'], ['comissoes', 'Comissões']]
       .map(([k, n]) => `<a class="chip ${k === filtro ? 'ativo' : ''}" href="#/f/financeiro?f=${k}">${n}</a>`).join('')}</div>
-    ${filtro === 'garantia' ? (garantias.length ? `<div class="cartao rolagem"><table class="tabela"><thead><tr><th>Registrada</th><th>Cliente</th><th>Vencimento</th>
-        <th class="num">Valor</th><th>Situação</th><th>Decisão do shopping</th></tr></thead><tbody>${garantias.map((g) => `<tr><td>${SM.data(g.registrada_em)}</td>
+    ${filtro === 'garantia' ? (garantias.length ? `<div class="cartao rolagem"><table class="tabela clicavel"><thead><tr><th>Registrada</th><th>Cliente</th><th>Vencimento</th>
+        <th class="num">Valor</th><th>Situação</th><th>Decisão do shopping</th></tr></thead><tbody>${garantias.map((g) => `<tr ${SM.ab('titulo', g.titulo_id)}><td>${SM.data(g.registrada_em)}</td>
         <td>${SM.esc(g.titulos.lojistas?.nome_fantasia)}</td><td>${SM.data(g.titulos.vencimento)}</td><td class="num">${SM.reais(g.titulos.valor)}</td>
         <td><span class="etiqueta ${nomesGar[g.status][1]}">${nomesGar[g.status][0]}</span></td><td class="pequeno">${SM.esc(g.decisao || '—')}</td></tr>`).join('')}</tbody></table></div>`
         : SM.vazio('Nenhum acionamento de garantia. Ótimo sinal!'))
-      : filtro === 'comissoes' ? `<div class="cartao rolagem"><table class="tabela"><thead><tr><th>Mês</th><th class="num">Pedidos</th><th class="num">Vendas</th>
-        <th class="num">Comissão do shopping</th><th class="num">Se fosse com guia (13%)</th><th class="num">Economia</th></tr></thead><tbody>${comissoes.map((c) => `<tr>
+      : filtro === 'comissoes' ? `<div class="cartao rolagem"><table class="tabela clicavel"><thead><tr><th>Mês</th><th class="num">Pedidos</th><th class="num">Vendas</th>
+        <th class="num">Comissão do shopping</th><th class="num">Se fosse com guia (13%)</th><th class="num">Economia</th></tr></thead><tbody>${comissoes.map((c) => `<tr ${SM.ab('lista', 'mes:' + c.competencia.slice(0, 7))}>
         <td>${SM.mesCurto(c.competencia.slice(0, 7))}</td><td class="num">${c.pedidos}</td><td class="num">${SM.reais(c.vendas)}</td><td class="num">${SM.reais(c.comissao)}</td>
         <td class="num suave">${SM.reais(c.vendas * 0.13)}</td><td class="num" style="color:var(--ok)"><b>${SM.reais(c.vendas * 0.13 - c.comissao)}</b></td></tr>`).join('')}</tbody></table>
         <p class="pequeno suave">A economia considera o modelo antigo (3% shopping + 10% guia). Comissões de afiliados, quando houver, são descontadas à parte.</p></div>`
@@ -238,9 +238,13 @@ SM.rota('f/marketing', async (tela) => {
             <td class="num">${a.cliques ? SM.reais(total / a.cliques) : '—'}</td><td><span class="etiqueta ${st[a.status][1]}">${st[a.status][0]}</span></td></tr>`; }).join('')}
           </tbody></table></div>` : '<p class="suave">Nenhum anúncio ainda.</p>'}
       </div>
-      <div class="cartao c12"><h2>Minhas promoções</h2>
-        ${promos.length ? promos.map((p) => `<div class="linha-flex" style="padding:.5rem 0;border-bottom:1px solid var(--linha)"><b>${SM.esc(p.titulo)}</b>
-          <span class="etiqueta alerta">${Number(p.desconto_pct || 0)}% OFF</span><span class="suave pequeno">${p.promocao_produtos.length} produto(s) • até ${SM.data(p.fim)}</span></div>`).join('')
+      <div class="cartao c12"><h2>Minhas promoções <span class="espaco"></span><span class="pequeno suave">clique para editar</span></h2>
+        ${promos.length ? `<div class="rolagem"><table class="tabela clicavel"><thead><tr><th>Promoção</th><th>Desconto</th><th>Produtos</th><th>Período</th><th>Situação</th><th></th></tr></thead>
+          <tbody>${promos.map((p) => { const [n, c] = SM.situacaoPromo(p); return `<tr ${SM.ab('promocao', p.id)}>
+            <td><b>${SM.esc(p.titulo)}</b>${p.descricao ? `<br><span class="pequeno suave">${SM.esc(p.descricao)}</span>` : ''}</td>
+            <td><span class="etiqueta alerta">${Number(p.desconto_pct || 0)}% OFF</span></td><td>${p.promocao_produtos.length}</td>
+            <td class="pequeno">${SM.data(p.inicio)} a ${p.fim ? SM.data(p.fim) : 'sem fim'}</td><td><span class="etiqueta ${c}">${n}</span></td>
+            <td class="direita"><span class="link pequeno">✎ editar</span></td></tr>`; }).join('')}</tbody></table></div>`
           : '<p class="suave">Nenhuma promoção criada.</p>'}
       </div>
     </div>`;
@@ -279,6 +283,96 @@ SM.rota('f/marketing', async (tela) => {
     });
   });
 });
+
+
+/* =====================================================================
+   BLOCO 03B — EDITAR PROMOÇÃO (abre na gaveta de detalhes)
+   ===================================================================== */
+SM.situacaoPromo = (p) => {
+  const agora = new Date();
+  if (!p.ativo) return ['Pausada', ''];
+  if (p.fim && new Date(p.fim) < agora) return ['Encerrada', ''];
+  if (new Date(p.inicio) > agora) return ['Agendada', 'info'];
+  return ['No ar', 'ok'];
+};
+
+SM.detalhes.promocao = async (id) => {
+  const f = SM.estado.fornecedor;
+  const [pr, produtos] = await Promise.all([
+    SM.q(SM.db.from('promocoes').select('*,promocao_produtos(produto_id)').eq('id', id).single()),
+    SM.q(SM.db.from('produtos').select('id,nome,referencia,preco,preco_promocional').eq('fornecedor_id', f.id).eq('ativo', true).order('nome')),
+  ]);
+  const marcados = new Set(pr.promocao_produtos.map((x) => x.produto_id));
+  // Quanto os produtos da promoção venderam desde o início dela
+  const itens = marcados.size ? await SM.q(SM.db.from('pedido_itens').select('quantidade,total,produto_id,pedidos!inner(status,criado_em,fornecedor_id)')
+    .in('produto_id', [...marcados]).eq('pedidos.fornecedor_id', f.id).in('pedidos.status', SM.validos).gte('pedidos.criado_em', pr.inicio).limit(3000)) : [];
+  const [sit, cor] = SM.situacaoPromo(pr);
+  const dia = (d) => (d ? String(d).slice(0, 10) : '');
+
+  const html = `
+    <div class="titulo-tela" style="margin-bottom:.5rem"><h2 style="margin:0">${SM.esc(pr.titulo)}</h2><span class="etiqueta ${cor}">${sit}</span></div>
+    <div class="indicadores quatro">
+      ${SM.indicador('Peças vendidas na promoção', itens.reduce((s, i) => s + i.quantidade, 0), `desde ${SM.data(pr.inicio)}`, 'destaque')}
+      ${SM.indicador('Faturado', SM.reais(itens.reduce((s, i) => s + Number(i.total), 0)))}
+      ${SM.indicador('Produtos', marcados.size)}
+      ${SM.indicador('Desconto anunciado', `${Number(pr.desconto_pct || 0)}%`)}
+    </div>
+    <form class="cartao destaque-borda" id="f-ed-promo"><h3>Editar promoção</h3>
+      <div class="grade-campos">
+        <div class="campo inteiro"><label>Título</label><input name="titulo" required value="${SM.esc(pr.titulo)}"></div>
+        <div class="campo inteiro"><label>Descrição (aparece para o lojista)</label><input name="descricao" value="${SM.esc(pr.descricao || '')}" placeholder="Ex.: Só até domingo, enquanto durar o estoque"></div>
+        <div class="campo"><label>Desconto anunciado (%)</label><input name="desconto" type="number" min="1" max="90" step="0.5" value="${Number(pr.desconto_pct || 0)}"></div>
+        <div class="campo"><label>Começa em</label><input name="inicio" type="date" required value="${dia(pr.inicio)}"></div>
+        <div class="campo"><label>Termina em</label><input name="fim" type="date" value="${dia(pr.fim)}"></div>
+        <div class="campo"><label>Situação</label><select name="ativo"><option value="1" ${pr.ativo ? 'selected' : ''}>Ativa</option><option value="0" ${pr.ativo ? '' : 'selected'}>Pausada</option></select></div>
+        <div class="campo inteiro"><label>Produtos da promoção <span class="pequeno suave">(<a href="#" id="marcar-todos">marcar todos</a> • <a href="#" id="desmarcar">desmarcar</a>)</span></label>
+          <input class="entrada mb" id="filtro-prod" placeholder="Filtrar por nome ou referência">
+          <div id="lista-prod" style="max-height:260px;overflow:auto;border:1px solid var(--linha);border-radius:10px;padding:.5rem">
+            ${produtos.map((x) => `<label class="linha-flex pequeno" data-busca="${SM.esc(`${x.nome} ${x.referencia || ''}`.toLowerCase())}"><input type="checkbox" name="prod" value="${x.id}" ${marcados.has(x.id) ? 'checked' : ''}>
+              ${SM.esc(x.referencia || '')} — ${SM.esc(x.nome)} <span class="espaco"></span><span class="suave">${SM.reais(x.preco_promocional ?? x.preco)}</span></label>`).join('')}</div></div>
+      </div>
+      <div class="linha-flex mt"><button type="button" class="botao perigo secundario" id="excluir-promo">Excluir</button>
+        ${pr.ativo && !(pr.fim && new Date(pr.fim) < new Date()) ? '<button type="button" class="botao secundario" id="encerrar-promo">Encerrar hoje</button>' : ''}
+        <span class="espaco"></span><button class="botao">Salvar alterações</button></div>
+    </form>`;
+
+  const ligar = (el) => {
+    const fm = SM.$('#f-ed-promo', el);
+    SM.$('#filtro-prod', el).addEventListener('input', (ev) => {
+      const q = ev.target.value.toLowerCase();
+      SM.$$('[data-busca]', el).forEach((l) => { l.style.display = l.dataset.busca.includes(q) ? '' : 'none'; });
+    });
+    SM.$('#marcar-todos', el).addEventListener('click', (ev) => { ev.preventDefault(); SM.$$('[data-busca]', el).filter((l) => l.style.display !== 'none').forEach((l) => { l.querySelector('input').checked = true; }); });
+    SM.$('#desmarcar', el).addEventListener('click', (ev) => { ev.preventDefault(); SM.$$('input[name=prod]', el).forEach((i) => { i.checked = false; }); });
+    fm.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const prods = SM.$$('input[name=prod]:checked', fm).map((i) => i.value);
+      if (!prods.length) return SM.aviso('Escolha ao menos um produto.', 'erro');
+      if (fm.fim.value && fm.fim.value < fm.inicio.value) return SM.aviso('A data final precisa ser depois do início.', 'erro');
+      SM.ocupado(SM.$('button:not([type])', fm), async () => {
+        try {
+          await SM.q(SM.db.from('promocoes').update({ titulo: fm.titulo.value, descricao: fm.descricao.value || null, desconto_pct: Number(fm.desconto.value) || 0,
+            inicio: fm.inicio.value + 'T00:00:00', fim: fm.fim.value ? fm.fim.value + 'T23:59:59' : null, ativo: fm.ativo.value === '1' }).eq('id', pr.id));
+          const tirar = [...marcados].filter((x) => !prods.includes(x)), por = prods.filter((x) => !marcados.has(x));
+          if (tirar.length) await SM.q(SM.db.from('promocao_produtos').delete().eq('promocao_id', pr.id).in('produto_id', tirar));
+          if (por.length) await SM.q(SM.db.from('promocao_produtos').insert(por.map((x) => ({ promocao_id: pr.id, produto_id: x }))));
+          SM.aviso('Promoção atualizada!', 'ok'); SM.recarregarGaveta();
+        } catch (e) { SM.erro(e); }
+      });
+    });
+    SM.$('#encerrar-promo', el)?.addEventListener('click', async () => {
+      if (!(await SM.confirmar('Encerrar a promoção hoje?', 'Ela sai do ar no fim do dia de hoje. Você pode reabrir mudando a data final.', { botao: 'Encerrar' }))) return;
+      try { await SM.q(SM.db.from('promocoes').update({ fim: SM.agoraLocal().slice(0, 10) + 'T23:59:59' }).eq('id', pr.id)); SM.aviso('Promoção encerrada hoje.', 'ok'); SM.recarregarGaveta(); }
+      catch (e) { SM.erro(e); }
+    });
+    SM.$('#excluir-promo', el).addEventListener('click', async () => {
+      if (!(await SM.confirmar('Excluir a promoção?', 'Ela some do app e não dá para desfazer.', { botao: 'Excluir', perigo: true }))) return;
+      try { await SM.q(SM.db.from('promocoes').delete().eq('id', pr.id)); SM.aviso('Promoção excluída.', 'ok'); SM.gaveta.mudou = true; SM.fecharGaveta(); }
+      catch (e) { SM.erro(e); }
+    });
+  };
+  return { titulo: pr.titulo, html, ligar };
+};
 
 
 /* =====================================================================

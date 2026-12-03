@@ -341,8 +341,9 @@ SM.variacao = (atual, anterior) => {
   const v = ((atual - anterior) / anterior) * 100;
   return `<span class="variacao ${v >= 0 ? 'sobe' : 'desce'}">${v >= 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(0)}% vs 30 dias anteriores</span>`;
 };
-SM.indicador = (rotulo, valor, extra = '', classe = '') =>
-  `<div class="indicador ${classe}"><small>${rotulo}</small><b>${valor}</b>${extra ? `<div class="pequeno suave">${extra}</div>` : ''}</div>`;
+// abrir = "tipo|valor": o indicador vira clicável e abre o detalhamento (ver detalhes.js)
+SM.indicador = (rotulo, valor, extra = '', classe = '', abrir = '') =>
+  `<div class="indicador ${classe}${abrir ? ' clicavel' : ''}"${abrir ? ` data-abrir="${SM.esc(abrir)}" title="Clique para detalhar"` : ''}><small>${rotulo}${abrir ? ' <span class="seta-detalhe">›</span>' : ''}</small><b>${valor}</b>${extra ? `<div class="pequeno suave">${extra}</div>` : ''}</div>`;
 SM.compacto = (v) => {
   const n = Number(v || 0);
   if (Math.abs(n) >= 1e6) return 'R$ ' + (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi';

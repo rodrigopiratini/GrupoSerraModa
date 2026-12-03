@@ -289,7 +289,7 @@ body.sem-menu .tela { max-width: none; padding: 0; }
 /* =====================================================================
    BLOCO 10 — AVISOS RÁPIDOS, CARREGANDO E JANELA
    ===================================================================== */
-.avisos { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 50;
+.avisos { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 70;
           display: flex; flex-direction: column; gap: .5rem; width: min(92vw, 420px); }
 .aviso { background: var(--texto); color: #fff; padding: .75rem 1rem; border-radius: 10px;
          box-shadow: var(--sombra); font-size: .92rem; animation: surgir .2s ease-out; }
@@ -304,6 +304,109 @@ body.sem-menu .tela { max-width: none; padding: 0; }
                 display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .janela { background: #fff; border-radius: var(--raio); padding: 1.25rem; width: min(100%, 440px);
           max-height: 90vh; overflow: auto; }
+
+
+/* =====================================================================
+   BLOCO 09B — TELA DE ENTRADA PREMIUM (preta, detalhes em rosa)
+   ===================================================================== */
+.entrada-luxo { --luxo-serif: "Bodoni Moda", "Didot", "Bodoni 72", "Playfair Display", Georgia, serif;
+  position: relative; min-height: 100vh; min-height: 100dvh; background: #0a090a; color: #f4eff1; overflow: hidden;
+  display: flex; flex-direction: column; padding: 2rem clamp(1.25rem, 5vw, 4.5rem); }
+.luxo-fundo { position: absolute; inset: 0; pointer-events: none; }
+.luxo-monograma { position: absolute; right: -4vw; top: 50%; transform: translateY(-52%); font-family: var(--luxo-serif);
+  font-size: clamp(260px, 46vw, 760px); line-height: .8; letter-spacing: -.04em; color: transparent;
+  -webkit-text-stroke: 1px rgba(240, 31, 158, .16); animation: luxo-monograma 1.6s ease-out both; }
+.luxo-brilho { position: absolute; width: 60vw; height: 60vw; left: -22vw; bottom: -32vw; border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 31, 158, .28), transparent 62%); filter: blur(10px); }
+.luxo-brilho.b2 { width: 36vw; height: 36vw; left: auto; right: 8vw; top: -22vw; bottom: auto;
+  background: radial-gradient(circle, rgba(240, 31, 158, .12), transparent 65%); }
+.luxo-topo, .luxo-meio, .luxo-rodape { position: relative; z-index: 1; }
+.luxo-topo { display: flex; align-items: center; justify-content: space-between; animation: luxo-surgir .8s ease-out both; }
+.luxo-marca { font-family: var(--luxo-serif); font-size: 1.35rem; letter-spacing: .28em; font-weight: 500; display: flex; align-items: center; gap: .6rem; }
+.luxo-marca i { width: 7px; height: 7px; border-radius: 50%; background: #f01f9e; box-shadow: 0 0 14px #f01f9e; }
+.luxo-local { font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; color: #8d8487; }
+.luxo-meio { flex: 1; display: grid; grid-template-columns: 1.25fr minmax(300px, 400px); gap: clamp(2rem, 6vw, 7rem); align-items: center; padding: 3rem 0; }
+.luxo-olho { display: inline-flex; align-items: center; gap: .8rem; font-size: .72rem; letter-spacing: .3em; text-transform: uppercase; color: #f01f9e; }
+.luxo-olho::before { content: ""; width: 42px; height: 1px; background: #f01f9e; }
+.luxo-chamada h1 { font-family: var(--luxo-serif); font-weight: 400; font-size: clamp(2.6rem, 6.4vw, 5.6rem); line-height: 1.02;
+  letter-spacing: -.015em; margin: 1.1rem 0 2rem; animation: luxo-surgir 1s .15s ease-out both; }
+.luxo-chamada h1 em { font-style: italic; color: #f01f9e; }
+.luxo-portais { display: flex; flex-wrap: wrap; animation: luxo-surgir 1s .3s ease-out both; }
+.luxo-portais span { font-size: .74rem; letter-spacing: .2em; text-transform: uppercase; color: #b9b0b3; padding: 0 1.1rem; border-left: 1px solid #3a3336; }
+.luxo-portais span:first-child { padding-left: 0; border-left: 0; }
+.luxo-form { background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .09); border-radius: 18px; padding: 2rem;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 30px 80px rgba(0, 0, 0, .5); animation: luxo-surgir 1s .25s ease-out both; }
+.luxo-form h2 { font-family: var(--luxo-serif); font-weight: 400; font-size: 1.7rem; margin: 0 0 1.25rem; }
+.luxo-abas { display: flex; gap: 1.5rem; margin-bottom: 1.6rem; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.luxo-abas button { background: none; border: 0; color: #8d8487; font: inherit; font-size: .95rem; padding: 0 0 .75rem; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; letter-spacing: .02em; }
+.luxo-abas button.ativo { color: #fff; border-bottom-color: #f01f9e; }
+.luxo-campo { display: block; margin-bottom: 1.15rem; }
+.luxo-campo span { display: block; font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: #8d8487; margin-bottom: .45rem; }
+.luxo-campo input { width: 100%; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px;
+  color: #fff; padding: .85rem 1rem; font: inherit; font-size: 1rem; transition: border-color .2s, box-shadow .2s; }
+.luxo-campo input::placeholder { color: #5e5659; }
+.luxo-campo input:focus { outline: none; border-color: #f01f9e; box-shadow: 0 0 0 3px rgba(240, 31, 158, .18); }
+.luxo-botao { width: 100%; margin-top: .4rem; border: 0; border-radius: 10px; padding: .95rem 1rem; cursor: pointer; font: inherit; font-weight: 600;
+  letter-spacing: .04em; color: #fff; background: linear-gradient(135deg, #f01f9e, #c2186f); box-shadow: 0 10px 30px rgba(240, 31, 158, .35);
+  display: flex; justify-content: center; gap: .5rem; transition: transform .15s, box-shadow .15s; }
+.luxo-botao:hover { transform: translateY(-1px); box-shadow: 0 14px 36px rgba(240, 31, 158, .45); }
+.luxo-botao span { transition: transform .15s; }
+.luxo-botao:hover span { transform: translateX(4px); }
+.luxo-links { display: flex; justify-content: space-between; margin-top: 1.1rem; }
+.luxo-links .link { color: #b9b0b3; font-size: .85rem; background: none; border: 0; cursor: pointer; padding: 0; text-decoration: none; }
+.luxo-links .link:hover { color: #f01f9e; }
+.entrada-luxo #msg-entrada:not(:empty) { margin-top: 1rem; color: #d8cfd2; }
+.luxo-rodape { display: flex; align-items: center; gap: 1rem; animation: luxo-surgir 1s .45s ease-out both; }
+.luxo-rodape span { font-size: .68rem; letter-spacing: .22em; text-transform: uppercase; color: #6f676a; margin-right: .25rem; }
+.luxo-rodape img { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; filter: grayscale(1) brightness(.85); opacity: .7; transition: all .25s; }
+.luxo-rodape img:hover { filter: none; opacity: 1; }
+@keyframes luxo-surgir { from { opacity: 0; transform: translateY(14px); } }
+@keyframes luxo-monograma { from { opacity: 0; transform: translateY(-48%); } to { opacity: 1; transform: translateY(-52%); } }
+@media (max-width: 860px) {
+  .entrada-luxo { padding: 1.25rem; }
+  .luxo-meio { grid-template-columns: 1fr; padding: 2rem 0 1.5rem; gap: 2rem; }
+  .luxo-local { display: none; }
+  .luxo-monograma { right: -20vw; top: 22%; font-size: 90vw; }
+  .luxo-form { padding: 1.5rem; }
+}
+
+
+/* =====================================================================
+   BLOCO 10B — DETALHES QUE ABREM AO CLICAR (gaveta lateral)
+   ===================================================================== */
+[data-abrir], .clicavel { cursor: pointer; }
+.indicador.clicavel { transition: box-shadow .15s, transform .15s; }
+.indicador.clicavel:hover { box-shadow: 0 0 0 2px var(--destaque) inset; transform: translateY(-1px); }
+.indicador .seta-detalhe { color: var(--destaque); font-weight: 700; }
+.tabela.clicavel tbody tr[data-abrir]:hover, .ranking li.clicavel:hover { background: #fdf0f7; }
+.ranking li.clicavel { border-radius: 8px; }
+.pedido-mini.clicavel:hover { box-shadow: 0 0 0 2px var(--destaque); }
+.clicavel-bloco:hover { box-shadow: 0 0 0 2px var(--destaque) inset; }
+.link { color: var(--destaque); }
+body.sem-rolagem { overflow: hidden; }
+.gaveta-fundo { position: fixed; inset: 0; background: rgba(43,32,36,.45); z-index: 55; display: flex; justify-content: flex-end; }
+.gaveta { background: var(--fundo); width: min(100%, 860px); height: 100%; display: flex; flex-direction: column;
+          box-shadow: -8px 0 30px rgba(0,0,0,.15); animation: gaveta-entra .2s ease-out; }
+@keyframes gaveta-entra { from { transform: translateX(40px); opacity: .4; } }
+.gaveta-topo { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; background: #fff; border-bottom: 1px solid var(--linha); }
+.gaveta-trilha { font-size: .85rem; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.gaveta-trilha a { color: var(--destaque); text-decoration: none; }
+.gaveta-x { border: 0; background: none; font-size: 1.8rem; line-height: 1; cursor: pointer; color: var(--texto-suave); }
+.gaveta-corpo { padding: 1rem 1.25rem 3rem; overflow-y: auto; flex: 1; }
+.gaveta-corpo .cartao { margin-bottom: 1rem; }
+.gaveta-corpo h3 { margin: 0 0 .6rem; font-size: 1rem; display: flex; align-items: center; gap: .5rem; }
+.gaveta-corpo h4 { margin: .75rem 0 .4rem; font-size: .9rem; }
+.grade-gaveta { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.acoes-gaveta { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.acoes-gaveta:empty { display: none; }
+.destaque-borda { box-shadow: 0 0 0 2px var(--destaque); }
+.gaveta-corpo .linha-total { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem 0; }
+.gaveta-corpo .linha-total.forte { font-weight: 700; border-top: 1px solid var(--linha); margin-top: .35rem; padding-top: .5rem; }
+.gaveta-corpo .indicadores { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.campo label.linha-flex { display: flex; align-items: center; gap: .5rem; font-weight: 400; padding: .2rem 0; }
+.campo label.linha-flex input[type=checkbox] { width: auto; flex: none; margin: 0; }
+@media (max-width: 700px) { .grade-gaveta { grid-template-columns: 1fr; } .gaveta-corpo { padding: .75rem .75rem 3rem; } }
 
 
 /* =====================================================================
