@@ -231,9 +231,9 @@ SM.rota('f/pedido', async (tela, id) => {
             <span class="etiqueta ${credito.pendencia ? 'erro' : 'ok'}">${credito.pendencia ? 'Possui título em atraso' : 'Sem pendências'}</span>
             <span class="etiqueta">Crédito disponível ${SM.reais(credito.disponivel)}</span></div>
         </section>
-        ${p.garantia_status === 'pendente' ? `<div class="faixa alerta mb" style="border-radius:10px">Venda em ${SM.esc(SM.nomes.forma[p.forma_pagamento] || p.forma_pagamento)}:
+        ${p.garantia_status === 'pendente' ? `<div class="faixa alerta mt mb" style="border-radius:10px">Venda em ${SM.esc(SM.nomes.forma[p.forma_pagamento] || p.forma_pagamento)}:
             o shopping ainda vai aprovar. Só depois de aprovada ela tem a garantia do shopping em caso de inadimplência.</div>`
-          : p.garantia_status === 'recusada' ? `<div class="faixa erro mb" style="border-radius:10px">O shopping não aprovou a garantia desta venda${p.garantia_observacao ? ` (${SM.esc(p.garantia_observacao)})` : ''}.
+          : p.garantia_status === 'recusada' ? `<div class="faixa erro mt mb" style="border-radius:10px">O shopping não aprovou a garantia desta venda${p.garantia_observacao ? ` (${SM.esc(p.garantia_observacao)})` : ''}.
             Se o lojista não pagar, não haverá cobertura do shopping.</div>` : ''}
         <section class="cartao"><h2>Itens • ${pecas} peças</h2>
           <div class="rolagem"><table class="tabela">
