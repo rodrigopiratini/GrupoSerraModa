@@ -18,7 +18,7 @@ SM.rota('f/vender', async (tela) => {
   const linhas = [];
   let cliente = null, credito = null;
 
-  tela.innerHTML = `${SM.cabecalho('Venda no balcão', 'Registre a venda feita na loja física: ela entra no sistema e fica coberta pela garantia do shopping.')}
+  tela.innerHTML = `${SM.cabecalho('Venda no balcão', 'Registre a venda feita na loja física. Vendas em cheque ou boleto vão para a aprovação do shopping — aprovadas, ficam com a garantia em caso de inadimplência.')}
     <div class="pdv">
       <div>
         <section class="cartao"><h2>1. Cliente</h2>
@@ -65,14 +65,17 @@ SM.rota('f/vender', async (tela) => {
       <td><button class="link" data-rm="${i}">remover</button></td></tr>`).join('')}</tbody></table>` : '<p class="suave pequeno">Nenhum item ainda.</p>';
     SM.$$('[data-rm]', tela).forEach((b) => b.addEventListener('click', () => { linhas.splice(Number(b.dataset.rm), 1); atualizarResumo(); }));
     const aPrazo = SM.ehAPrazo(SM.$('#prazos').value);
+    const precisaAprovar = ['cheque', 'boleto'].includes(SM.$('#forma').value);
     const el = SM.$('#alerta-credito');
-    el.innerHTML = !credito || !aPrazo ? '' : credito.pendencia
+    el.innerHTML = (precisaAprovar ? '<span class="etiqueta alerta">Cheque/boleto: o shopping precisa aprovar esta venda para ela ter garantia</span><br>' : '')
+      + (!credito || !aPrazo ? '' : credito.pendencia
       ? '<span class="etiqueta erro">Cliente com título em atraso — venda a prazo fica marcada para o shopping avaliar a garantia</span>'
       : Number(credito.disponivel) < total ? `<span class="etiqueta alerta">Acima do crédito disponível (${SM.reais(credito.disponivel)}) — fica marcada para avaliação</span>`
-      : `<span class="etiqueta ok">Dentro do limite garantido (${SM.reais(credito.disponivel)} disponível)</span>`;
+      : `<span class="etiqueta ok">Dentro do limite pré-aprovado (${SM.reais(credito.disponivel)} disponível)</span>`);
   };
   atualizarResumo();
   SM.$('#prazos').addEventListener('input', atualizarResumo);
+  SM.$('#forma').addEventListener('change', atualizarResumo);
 
   SM.$('#s-prod').addEventListener('change', (ev) => {
     const p = produtos.find((x) => x.id === ev.target.value);
@@ -118,7 +121,9 @@ SM.rota('f/vender', async (tela) => {
       const id = await SM.q(SM.db.rpc('registrar_venda_presencial', { p_fornecedor: f.id, p_lojista: cliente.id,
         p_itens: linhas.map(({ rotulo, ...l }) => l), p_forma: SM.$('#forma').value, p_prazos: SM.$('#prazos').value, p_observacao: SM.$('#obs').value || null,
         p_entregue: SM.$('#entregue').checked, p_data: SM.$('#data-venda').value || null, p_afiliado: SM.$('#guia').value || null }));
-      SM.aviso(SM.$('#entregue').checked ? 'Venda registrada como entregue e garantida!' : 'Venda registrada! Agora é só despachar.', 'ok');
+      const aprovar = ['cheque', 'boleto'].includes(SM.$('#forma').value);
+      SM.aviso((SM.$('#entregue').checked ? 'Venda registrada como entregue!' : 'Venda registrada! Agora é só despachar.')
+        + (aprovar ? ' O shopping vai analisar a garantia.' : ''), 'ok');
       SM.ir(`#/f/pedido/${id}`);
     } catch (e) { SM.erro(e); }
   }));
@@ -151,7 +156,7 @@ SM.rota('f/financeiro', async (tela, _p, busca) => {
       <td>${SM.esc(t.lojista_nome)}</td><td><a href="#/f/pedido/${t.pedido_id}">nº ${t.pedido_numero}</a></td><td>${t.parcela}/${t.total_parcelas}</td>
       <td>${SM.esc(SM.nomes.forma[t.forma] || t.forma)}</td><td class="num">${SM.reais(t.valor)}</td><td>${SM.etiqueta('titulo', t.situacao)}</td>
       <td class="direita">${['aberto', 'vencido', 'inadimplente'].includes(t.situacao) ? `<button class="botao secundario pequeno" data-baixa="${t.id}">Dar baixa</button>` : ''}
-        ${t.situacao === 'vencido' ? `<button class="botao perigo pequeno" data-inad="${t.id}">Garantia</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+        ${SM.botaoGarantia(t)}</td></tr>`).join('')}</tbody></table></div>`
     : SM.vazio('Nada por aqui.');
   const nomesGar = { em_analise: ['Em análise', 'alerta'], coberta: ['Coberta pelo shopping', 'ok'], recusada: ['Recusada', 'erro'], recuperada: ['Recuperada', 'info'] };
 
@@ -315,7 +320,7 @@ SM.rota('f/loja', async (tela) => {
              <a class="botao pequeno" target="_blank" rel="noopener" href="${SM.linkWhats('54999999999', `Olá! Quero conhecer o plano Premium para a ${f.nome_fantasia}.`)}">Quero ser Premium</a>`}
       </div>
       <div class="cartao c12"><h2>Formas de pagamento que você aceita</h2>
-        <p class="pequeno suave" style="margin-top:0">Condições "para todos" aparecem a qualquer lojista; condições especiais só para o cliente escolhido. Compras a prazo respeitam o limite garantido pelo shopping.</p>
+        <p class="pequeno suave" style="margin-top:0">Condições "para todos" aparecem a qualquer lojista; condições especiais só para o cliente escolhido. Compras a prazo respeitam o limite pré-aprovado pelo shopping, e cada venda em cheque ou boleto precisa da aprovação do shopping para ter garantia.</p>
         <table class="tabela"><thead><tr><th>Forma</th><th>Prazos</th><th>Para quem</th><th>Descrição</th><th>Situação</th><th></th></tr></thead><tbody>
           ${conds.map((c) => `<tr><td>${SM.esc(SM.nomes.forma[c.forma])}</td><td>${SM.esc(SM.textoCondicao(c.forma, c.prazos))}</td>
             <td>${c.lojista_id ? `<span class="etiqueta ok">${SM.esc(c.lojistas?.nome_fantasia || 'cliente')}</span>` : 'Todos'}</td>

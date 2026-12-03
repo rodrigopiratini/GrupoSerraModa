@@ -1281,6 +1281,23 @@ insert into serramoda.favoritos (lojista_id, produto_id)
 select (select id from serramoda.lojistas where cnpj = '90000000000199'), id from serramoda.produtos
  where referencia in ('LL-201','GC-005','AV-101','CJ-310','FV-915');
 
+-- 8.7 Cashback dos pedidos entregues (pago por cada marca, regra da migração 009)
+insert into serramoda.cashback_movimentos (lojista_id, fornecedor_id, pedido_id, tipo, valor, descricao, criado_em)
+select p.lojista_id, p.fornecedor_id, p.id, 'credito', round((p.subtotal - p.desconto) * coalesce(p.cashback_pct, f.cashback_pct) / 100, 2),
+       'Cashback do pedido nº ' || p.numero, coalesce(p.entregue_em, p.criado_em)
+  from serramoda.pedidos p join serramoda.fornecedores f on f.id = p.fornecedor_id
+ where p.status = 'entregue' and p.fornecedor_id::text like 'de0%'
+   and round((p.subtotal - p.desconto) * coalesce(p.cashback_pct, f.cashback_pct) / 100, 2) > 0
+on conflict do nothing;
+
+-- 8.8 Garantia das vendas em cheque/boleto (regra da migração 010):
+--     as que já andaram ficam aprovadas; as novas ficam na fila do shopping
+update serramoda.pedidos
+   set garantia_status = case when status = 'novo' then 'pendente' else 'aprovada' end,
+       garantia_observacao = case when status = 'novo' then null else 'Aprovada pelo shopping' end,
+       garantia_decidida_em = case when status = 'novo' then null else coalesce(confirmado_em, criado_em) end
+ where fornecedor_id::text like 'de0%' and serramoda.precisa_aprovar_garantia(forma_pagamento) and status <> 'cancelado';
+
 drop function serramoda._demo_pedido(uuid, uuid, double precision, text);
 
 

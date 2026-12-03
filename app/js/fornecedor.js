@@ -127,7 +127,7 @@ SM.moverPedido = (pedido, destino) => new Promise((resolve) => {
 SM.rota('f/pedidos', async (tela, _p, busca) => {
   const f = SM.estado.fornecedor;
   const q = busca.get('q') || '';
-  let c = SM.db.from('pedidos').select('id,numero,status,total,frete,desconto,origem,forma_pagamento,prazos,criado_em,transportadora,codigo_rastreio,lojistas(nome_fantasia,cidade,uf)')
+  let c = SM.db.from('pedidos').select('id,numero,status,total,frete,desconto,origem,forma_pagamento,prazos,garantia_status,criado_em,transportadora,codigo_rastreio,lojistas(nome_fantasia,cidade,uf)')
     .eq('fornecedor_id', f.id).neq('status', 'cancelado').order('criado_em', { ascending: false }).limit(300);
   if (/^\d+$/.test(q)) c = c.eq('numero', Number(q));
   const pedidos = (await SM.q(c)).map((p) => ({ ...p, lojista_nome: p.lojistas?.nome_fantasia }));
@@ -137,7 +137,9 @@ SM.rota('f/pedidos', async (tela, _p, busca) => {
       <span class="pequeno suave">nº ${p.numero} • ${SM.esc(p.lojistas?.cidade || '')}/${p.lojistas?.uf || ''}</span>
       <div class="linha-flex"><span class="pequeno">${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}</span><b>${SM.reais(p.total)}</b></div>
       <div class="linha-flex"><span class="pequeno suave">${SM.dataHora(p.criado_em)}</span>
-        ${p.origem === 'presencial' ? '<span class="etiqueta">balcão</span>' : '<span class="etiqueta info">app</span>'}</div></div>`;
+        ${p.origem === 'presencial' ? '<span class="etiqueta">balcão</span>' : '<span class="etiqueta info">app</span>'}</div>
+      ${p.garantia_status === 'pendente' ? '<span class="etiqueta alerta">garantia: aguardando shopping</span>'
+        : p.garantia_status === 'recusada' ? '<span class="etiqueta erro">sem garantia</span>' : ''}</div>`;
 
   tela.innerHTML = `${SM.cabecalho('Pedidos', 'Arraste o cartão para a próxima etapa. Clique no nome do cliente para ver o pedido completo.',
       `<form id="busca-pedido" class="linha-flex"><input class="entrada" name="q" placeholder="Nº do pedido" value="${SM.esc(q)}" style="width:150px"></form>`)}
@@ -216,6 +218,7 @@ SM.rota('f/pedido', async (tela, id) => {
     <div class="titulo-tela mt"><h1>Pedido nº ${p.numero}</h1>${SM.etiqueta('status', p.status)}
       ${p.origem === 'presencial' ? '<span class="etiqueta">Venda no balcão</span>' : '<span class="etiqueta info">Pedido pelo app</span>'}
       ${p.excede_credito ? '<span class="etiqueta erro">Acima do limite de crédito</span>' : ''}
+      ${p.garantia_status !== 'nao_se_aplica' ? SM.etiquetaGarantia(p.garantia_status) : ''}
       <span class="espaco"></span><button class="botao secundario pequeno" onclick="window.print()">Imprimir romaneio</button></div>
     <div class="carrinho-layout">
       <div>
@@ -228,6 +231,10 @@ SM.rota('f/pedido', async (tela, id) => {
             <span class="etiqueta ${credito.pendencia ? 'erro' : 'ok'}">${credito.pendencia ? 'Possui título em atraso' : 'Sem pendências'}</span>
             <span class="etiqueta">Crédito disponível ${SM.reais(credito.disponivel)}</span></div>
         </section>
+        ${p.garantia_status === 'pendente' ? `<div class="faixa alerta mb" style="border-radius:10px">Venda em ${SM.esc(SM.nomes.forma[p.forma_pagamento] || p.forma_pagamento)}:
+            o shopping ainda vai aprovar. Só depois de aprovada ela tem a garantia do shopping em caso de inadimplência.</div>`
+          : p.garantia_status === 'recusada' ? `<div class="faixa erro mb" style="border-radius:10px">O shopping não aprovou a garantia desta venda${p.garantia_observacao ? ` (${SM.esc(p.garantia_observacao)})` : ''}.
+            Se o lojista não pagar, não haverá cobertura do shopping.</div>` : ''}
         <section class="cartao"><h2>Itens • ${pecas} peças</h2>
           <div class="rolagem"><table class="tabela">
             <thead><tr><th>Produto</th><th>Cor / Tam.</th><th class="num">Qtd</th><th class="num">Preço</th><th class="num">Total</th></tr></thead>
@@ -240,7 +247,7 @@ SM.rota('f/pedido', async (tela, id) => {
           <td>${t.parcela}/${t.total_parcelas}</td><td>Vence ${SM.data(t.vencimento)}</td><td class="num">${SM.reais(t.valor)}</td>
           <td>${SM.etiqueta('titulo', t.situacao)}</td>
           <td class="direita">${['aberto', 'vencido', 'inadimplente'].includes(t.situacao) ? `<button class="botao secundario pequeno" data-baixa="${t.id}">Dar baixa</button>` : ''}
-            ${t.situacao === 'vencido' ? `<button class="botao perigo pequeno" data-inad="${t.id}">Acionar garantia</button>` : ''}</td></tr>`).join('')}
+            ${SM.botaoGarantia(t, 'Acionar garantia')}</td></tr>`).join('')}
           </tbody></table></section>` : ''}
         <section class="cartao"><h2>Andamento</h2><ul class="linha-tempo">${historico.map((h) => `<li>
           <b>${SM.esc((SM.nomes.status[h.status] || [h.status])[0])}</b><span class="pequeno suave"> • ${SM.dataHora(h.criado_em)}</span>
@@ -266,6 +273,14 @@ SM.rota('f/pedido', async (tela, id) => {
   }));
   SM.ligarAcoesTitulos(tela);
 });
+
+// Botão de acionar a garantia: só aparece para título vencido de venda com garantia
+SM.botaoGarantia = (t, texto = 'Garantia') => {
+  if (t.situacao !== 'vencido') return '';
+  if (t.garantia_status === 'pendente') return '<span class="etiqueta alerta">sem garantia: aguardando aprovação</span>';
+  if (t.garantia_status === 'recusada') return '<span class="etiqueta erro">sem garantia</span>';
+  return `<button class="botao perigo pequeno" data-inad="${t.id}">${texto}</button>`;
+};
 
 // Botões "Dar baixa" e "Acionar garantia" (usados no pedido e no financeiro)
 SM.ligarAcoesTitulos = (tela) => {

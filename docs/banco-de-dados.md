@@ -39,7 +39,7 @@ Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
 | `carrinho_itens` | O carrinho do lojista (fica salvo entre celular e computador) |
 | `favoritos` | Produtos favoritos do lojista |
 | `pedido_grupos` | Junta os pedidos que saíram do mesmo carrinho |
-| `pedidos` | Um pedido por fornecedor: situação, pagamento, valores, comissões, rastreio |
+| `pedidos` | Um pedido por fornecedor: situação, pagamento, valores, comissões, rastreio e a **situação da garantia** (`garantia_status`: não se aplica / pendente / aprovada / recusada) |
 | `pedido_itens` | Peças do pedido (copia nome/cor/tamanho/preço do momento da compra) |
 | `pedido_historico` | Linha do tempo do pedido |
 
@@ -52,7 +52,7 @@ Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
 ## Visões prontas para as telas
 | Visão | Mostra |
 |---|---|
-| `v_titulos` | Títulos com nome do fornecedor/lojista, situação "vencido" e dias de atraso |
+| `v_titulos` | Títulos com nome do fornecedor/lojista, situação "vencido", dias de atraso e a garantia da venda |
 | `v_comissoes_shopping` | Vendas e comissão do shopping por fornecedor e mês |
 | `v_comissoes_afiliados` | Comissão de cada afiliado por fornecedor e mês |
 
@@ -69,7 +69,8 @@ Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
 | `pre_cadastrar_lojista(fornecedor, dados)` | Fornecedor | Cadastra um lojista que ainda não está no sistema |
 | `registrar_venda_presencial(...)` | Fornecedor | Registra venda do balcão (garante a cobertura) |
 | `baixar_titulo(titulo, data, valor)` | Fornecedor / admin | Marca a parcela como paga |
-| `registrar_inadimplencia(titulo, obs)` | Fornecedor | Aciona a garantia do shopping |
+| `registrar_inadimplencia(titulo, obs)` | Fornecedor | Aciona a garantia do shopping (cheque/boleto só se a venda foi aprovada) |
+| `decidir_garantia_venda(pedido, decisao, obs)` | Admin | Aprova ou recusa a garantia de uma venda em cheque/boleto |
 | `decidir_inadimplencia(id, decisao, valor, obs)` | Admin | Cobre, recusa ou marca como recuperada |
 | `vincular_membro(email, fornecedor, lojista, papel)` | Admin / dono | Dá acesso a uma pessoa |
 

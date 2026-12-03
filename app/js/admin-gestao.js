@@ -96,23 +96,51 @@ SM.rota('a/fornecedores', async (tela) => {
 
 
 /* =====================================================================
-   BLOCO 03 — CRÉDITO E GARANTIA (fila de inadimplências)
+   BLOCO 03 — CRÉDITO E GARANTIA (aprovação das vendas em cheque/boleto
+              e fila de inadimplências)
    ===================================================================== */
 SM.rota('a/garantia', async (tela) => {
-  const [inads, atrasos, painel] = await Promise.all([
+  const campos = 'id,numero,status,origem,total,forma_pagamento,prazos,criado_em,excede_credito,garantia_status,garantia_observacao,garantia_decidida_em,lojista_id,lojistas(nome_fantasia,cidade,uf),fornecedores(nome_fantasia)';
+  const [inads, atrasos, painel, aprovar, decididas] = await Promise.all([
     SM.q(SM.db.from('inadimplencias').select('*,titulos(id,valor,vencimento,parcela,total_parcelas,pedido_id,pedidos(numero,origem,excede_credito),lojistas(nome_fantasia,cidade,uf,whatsapp),fornecedores(nome_fantasia))')
       .order('registrada_em', { ascending: false })),
     SM.q(SM.db.from('v_titulos').select('*').in('situacao', ['vencido']).order('vencimento').limit(100)),
     SM.q(SM.db.rpc('painel_shopping')),
+    SM.q(SM.db.from('pedidos').select(campos).eq('garantia_status', 'pendente').neq('status', 'cancelado').order('criado_em').limit(200)),
+    SM.q(SM.db.from('pedidos').select(campos).in('garantia_status', ['aprovada', 'recusada']).not('garantia_decidida_por', 'is', null)
+      .order('garantia_decidida_em', { ascending: false }).limit(15)),
   ]);
+  // Crédito de cada lojista da fila (limite pré-aprovado, quanto já usa e se tem atraso)
+  const ids = [...new Set(aprovar.map((p) => p.lojista_id))];
+  const creditos = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await SM.q(SM.db.rpc('resumo_credito', { p_lojista: id }))])));
   const c = painel.credito;
   const nomes = { em_analise: ['Em análise', 'alerta'], coberta: ['Coberta', 'ok'], recusada: ['Recusada', 'erro'], recuperada: ['Recuperada', 'info'] };
-  tela.innerHTML = `${SM.cabecalho('Crédito e garantia', 'O shopping garante as vendas registradas no sistema. Aqui você decide cada acionamento.')}
+  const cliente = (p) => `<b>${SM.esc(p.lojistas?.nome_fantasia)}</b><br><span class="pequeno suave">${SM.esc(p.lojistas?.cidade || '')}/${p.lojistas?.uf || ''}</span>`;
+  const valorAprovar = aprovar.reduce((s, p) => s + Number(p.total), 0);
+
+  tela.innerHTML = `${SM.cabecalho('Crédito e garantia', 'O shopping dá um limite pré-aprovado a cada lojista e aprova, uma a uma, as vendas em cheque ou boleto. Só a venda aprovada tem garantia.')}
     <div class="indicadores quatro">
+      ${SM.indicador('Vendas para aprovar', aprovar.length, `${SM.reais(valorAprovar)} em cheque/boleto`, aprovar.length ? 'alerta' : 'ok')}
       ${SM.indicador('Exposição a prazo', SM.compacto(c.exposicao), `limites concedidos ${SM.compacto(c.limite_total)}`, 'destaque')}
       ${SM.indicador('Em atraso', SM.compacto(c.atraso), `${((Number(c.atraso) / Math.max(1, Number(c.exposicao))) * 100).toFixed(1)}% da carteira`, Number(c.atraso) ? 'erro' : 'ok')}
-      ${SM.indicador('Coberto pelo shopping', SM.compacto(c.coberto), 'a recuperar dos lojistas')}
-      ${SM.indicador('Garantias em análise', inads.filter((i) => i.status === 'em_analise').length)}
+      ${SM.indicador('Garantias em análise', inads.filter((i) => i.status === 'em_analise').length, `coberto e a recuperar ${SM.compacto(c.coberto)}`)}
+    </div>
+    <div class="cartao"><h2>Vendas em cheque ou boleto aguardando aprovação <span class="espaco"></span><span class="pequeno suave">${aprovar.length}</span></h2>
+      <p class="pequeno suave" style="margin-top:0">Aprovando, a venda passa a ter a garantia do shopping se o lojista não pagar. Recusando, a venda continua, mas sem garantia — o fornecedor é avisado no pedido.</p>
+      ${aprovar.length ? `<div class="rolagem"><table class="tabela"><thead><tr><th>Data</th><th>Lojista</th><th>Fornecedor</th><th>Pagamento</th><th class="num">Valor</th><th>Crédito do lojista</th><th></th></tr></thead>
+        <tbody>${aprovar.map((p) => { const cr = creditos[p.lojista_id] || {}; const limite = Number(cr.limite || 0), usado = Number(cr.usado || 0);
+          const uso = limite ? Math.min(100, (usado / limite) * 100) : 100;
+          return `<tr><td>${SM.data(p.criado_em)}<br><span class="pequeno suave">nº ${p.numero} • ${p.origem === 'presencial' ? 'balcão' : 'app'}</span></td>
+          <td>${cliente(p)}</td><td>${SM.esc(p.fornecedores?.nome_fantasia)}</td>
+          <td>${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}</td><td class="num"><b>${SM.reais(p.total)}</b></td>
+          <td style="min-width:180px"><span class="pequeno">${SM.compacto(usado)} de ${SM.compacto(limite)} pré-aprovado</span>
+            <div class="trilho"><span style="width:${uso}%;${uso > 85 ? 'background:var(--erro)' : ''}"></span></div>
+            ${cr.pendencia ? '<span class="etiqueta erro">título em atraso</span> ' : ''}${p.excede_credito || usado > limite ? '<span class="etiqueta alerta">acima do limite</span>' : '<span class="etiqueta ok">dentro do limite</span>'}</td>
+          <td class="direita" style="white-space:nowrap"><button class="botao pequeno" data-gar="aprovada" data-id="${p.id}" data-num="${p.numero}">Aprovar</button>
+            <button class="botao perigo pequeno" data-gar="recusada" data-id="${p.id}" data-num="${p.numero}">Recusar</button></td></tr>`; }).join('')}
+        </tbody></table></div>
+        <div class="linha-flex mt"><span class="espaco"></span><button class="botao secundario pequeno" id="aprovar-limite">Aprovar todas que estão dentro do limite e sem atraso</button></div>`
+        : '<p class="suave">Nenhuma venda aguardando. Tudo em dia!</p>'}
     </div>
     <div class="cartao"><h2>Acionamentos de garantia</h2>
       ${inads.length ? `<div class="rolagem"><table class="tabela"><thead><tr><th>Registrado</th><th>Lojista</th><th>Fornecedor</th><th>Título</th><th class="num">Valor</th><th>Venda</th><th>Situação</th><th></th></tr></thead>
@@ -128,11 +156,45 @@ SM.rota('a/garantia', async (tela) => {
         </tbody></table></div>` : '<p class="suave">Nenhum acionamento.</p>'}
     </div>
     <div class="cartao"><h2>Títulos vencidos ainda não acionados <span class="espaco"></span><span class="pequeno suave">${atrasos.length}</span></h2>
-      ${atrasos.length ? `<div class="rolagem"><table class="tabela"><thead><tr><th>Vencimento</th><th>Lojista</th><th>Fornecedor</th><th class="num">Valor</th><th class="num">Atraso</th></tr></thead>
+      ${atrasos.length ? `<div class="rolagem"><table class="tabela"><thead><tr><th>Vencimento</th><th>Lojista</th><th>Fornecedor</th><th class="num">Valor</th><th class="num">Atraso</th><th>Garantia</th></tr></thead>
         <tbody>${atrasos.map((t) => `<tr><td>${SM.data(t.vencimento)}</td><td>${SM.esc(t.lojista_nome)}</td><td>${SM.esc(t.fornecedor_nome)}</td>
-          <td class="num">${SM.reais(t.valor)}</td><td class="num" style="color:var(--erro)">${t.dias_atraso} dias</td></tr>`).join('')}</tbody></table></div>`
+          <td class="num">${SM.reais(t.valor)}</td><td class="num" style="color:var(--erro)">${t.dias_atraso} dias</td>
+          <td>${SM.etiquetaGarantia(t.garantia_status)}</td></tr>`).join('')}</tbody></table></div>`
         : '<p class="suave">Nenhum título vencido. Carteira em dia!</p>'}
-    </div>`;
+    </div>
+    ${decididas.length ? `<div class="cartao"><h2>Últimas aprovações de venda</h2><div class="rolagem"><table class="tabela">
+      <thead><tr><th>Decidida em</th><th>Pedido</th><th>Lojista</th><th>Fornecedor</th><th class="num">Valor</th><th>Decisão</th></tr></thead>
+      <tbody>${decididas.map((p) => `<tr><td>${SM.dataHora(p.garantia_decidida_em)}</td><td>nº ${p.numero}</td><td>${cliente(p)}</td>
+        <td>${SM.esc(p.fornecedores?.nome_fantasia)}</td><td class="num">${SM.reais(p.total)}</td>
+        <td>${SM.etiquetaGarantia(p.garantia_status)}${p.garantia_observacao ? `<br><span class="pequeno suave">${SM.esc(p.garantia_observacao)}</span>` : ''}</td></tr>`).join('')}
+      </tbody></table></div></div>` : ''}`;
+
+  // Aprovar / recusar a garantia de uma venda
+  SM.$$('[data-gar]', tela).forEach((b) => b.addEventListener('click', async () => {
+    const aprovar1 = b.dataset.gar === 'aprovada';
+    const obs = await SM.confirmar(aprovar1 ? `Aprovar a venda nº ${b.dataset.num}?` : `Recusar a garantia da venda nº ${b.dataset.num}?`,
+      aprovar1 ? 'A venda passa a ter a garantia do shopping em caso de inadimplência.'
+               : 'A venda continua valendo entre lojista e fornecedor, mas sem a garantia do shopping.',
+      { pedirTexto: true, botao: aprovar1 ? 'Aprovar' : 'Recusar garantia', perigo: !aprovar1 });
+    if (obs === null) return;
+    try { await SM.q(SM.db.rpc('decidir_garantia_venda', { p_pedido: b.dataset.id, p_decisao: b.dataset.gar, p_observacao: obs || null }));
+      SM.aviso(aprovar1 ? 'Venda aprovada com garantia!' : 'Garantia recusada.', 'ok'); SM.mostrarTela(); } catch (e) { SM.erro(e); }
+  }));
+
+  // Aprovar de uma vez as vendas sem risco aparente
+  SM.$('#aprovar-limite', tela)?.addEventListener('click', async (ev) => {
+    const ok = aprovar.filter((p) => { const cr = creditos[p.lojista_id] || {};
+      return !cr.pendencia && !p.excede_credito && Number(cr.usado || 0) <= Number(cr.limite || 0); });
+    if (!ok.length) { SM.aviso('Nenhuma venda da fila está dentro do limite e sem atraso.', 'alerta'); return; }
+    if (!(await SM.confirmar(`Aprovar ${ok.length} venda(s)?`, `São ${SM.reais(ok.reduce((s, p) => s + Number(p.total), 0))} de lojistas dentro do limite pré-aprovado e sem título em atraso.`,
+      { botao: 'Aprovar todas' }))) return;
+    await SM.ocupado(ev.target, async () => {
+      try { for (const p of ok) await SM.q(SM.db.rpc('decidir_garantia_venda', { p_pedido: p.id, p_decisao: 'aprovada', p_observacao: 'Aprovada em lote (dentro do limite)' }));
+        SM.aviso(`${ok.length} venda(s) aprovada(s)!`, 'ok'); SM.mostrarTela(); } catch (e) { SM.erro(e); SM.mostrarTela(); }
+    });
+  });
+
+  // Decisão sobre um acionamento de garantia (inadimplência)
   SM.$$('[data-dec]', tela).forEach((b) => b.addEventListener('click', async () => {
     const txt = { coberta: 'O shopping paga o fornecedor e assume a cobrança do lojista.', recusada: 'A venda não terá cobertura (ex.: fora das regras).',
                   recuperada: 'O lojista pagou o valor ao shopping.' }[b.dataset.dec];

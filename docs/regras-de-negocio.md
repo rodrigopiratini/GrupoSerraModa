@@ -24,9 +24,17 @@
 1. O shopping **garante** as vendas **registradas** no sistema. Venda não registrada perde a garantia.
 2. Toda venda feita pela plataforma já nasce registrada.
 3. A venda feita no balcão é registrada pelo fornecedor como **venda presencial**.
-4. Título vencido e não pago → o fornecedor registra a **inadimplência** → o shopping
+4. **Venda em cheque ou boleto precisa da aprovação do shopping, uma a uma** (pelo app ou no balcão).
+   O limite de cada lojista é o valor **pré-aprovado**; mesmo dentro dele, cada venda em cheque/boleto
+   entra na fila **"Vendas para aprovar"** do shopping. A venda segue normalmente (o fornecedor pode
+   confirmar e enviar); o que depende da aprovação é a **garantia**:
+   - **Aprovada:** coberta pela garantia em caso de inadimplência;
+   - **Recusada:** a venda continua valendo entre lojista e fornecedor, mas **sem garantia**;
+   - **Aguardando:** ainda sem garantia — o fornecedor não consegue acionar a garantia até o shopping aprovar.
+   Pix, cartão e dinheiro não passam por aprovação.
+5. Título vencido e não pago → o fornecedor registra a **inadimplência** → o shopping
    analisa e **cobre**, **recusa** ou marca como **recuperada**.
-5. Lojista com título inadimplente (ou coberto pelo shopping e ainda não pago)
+6. Lojista com título inadimplente (ou coberto pelo shopping e ainda não pago)
    fica **bloqueado para comprar a prazo em todos os fornecedores**. Pix e cartão continuam liberados.
 
 ## 4. Crédito
@@ -85,7 +93,7 @@
 - **Painel:** vendas do mês x mês anterior, ticket, clientes ativos, recebíveis, e "economia vs. guia".
 - **Sugestões automáticas:** produto campeão para impulsionar, clientes sumidos para reativar, produtos parados para promoção.
 - **Pedidos em quadro (kanban):** novos → separação → enviados → entregues, com frete, desconto, rastreio e romaneio.
-- **Venda no balcão:** registra a venda presencial (com pré-cadastro do lojista) e já gera parcelas e garantia.
+- **Venda no balcão:** registra a venda presencial (com pré-cadastro do lojista) e já gera parcelas; se for cheque/boleto, vai para a aprovação da garantia.
 - **Clientes (CRM):** ativos, esfriando e sumidos, com mensagem de reativação pronta no WhatsApp.
 - **Marketing:** impulsionar produto (mídia paga, com visualizações, cliques e custo por clique) e criar promoções.
 - **Minha loja:** perfil, logo, pedido mínimo, condições de pagamento por cliente e plano Premium.
@@ -96,7 +104,7 @@
 - **Simulador do modelo de negócio:** compara o modelo antigo (3% + 10% guia) com a plataforma.
 - **Lojistas:** aprovação, limite de crédito com barra de uso, bloqueio com motivo.
 - **Fornecedores:** plano (Básico/Premium), comissão e situação editáveis na hora.
-- **Crédito e garantia:** exposição, atraso, fila de acionamentos (cobrir, recusar, recuperado).
+- **Crédito e garantia:** vendas em cheque/boleto para aprovar (uma a uma ou em lote, as que estão dentro do limite), exposição, atraso, fila de acionamentos (cobrir, recusar, recuperado).
 - **Afiliados:** ranking, comissões e link de indicação (`?ref=CODIGO`).
 - **Marketing:** campanhas com banner, aprovação de anúncios e confirmação de visitas.
 - **Comissões:** fechamento mensal por fornecedor, com exportação para planilha.

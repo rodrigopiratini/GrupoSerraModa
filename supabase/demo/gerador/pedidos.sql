@@ -146,4 +146,12 @@ select p.lojista_id, p.fornecedor_id, p.id, 'credito', round((p.subtotal - p.des
    and round((p.subtotal - p.desconto) * coalesce(p.cashback_pct, f.cashback_pct) / 100, 2) > 0
 on conflict do nothing;
 
+-- 8.8 Garantia das vendas em cheque/boleto (regra da migração 010):
+--     as que já andaram ficam aprovadas; as novas ficam na fila do shopping
+update serramoda.pedidos
+   set garantia_status = case when status = 'novo' then 'pendente' else 'aprovada' end,
+       garantia_observacao = case when status = 'novo' then null else 'Aprovada pelo shopping' end,
+       garantia_decidida_em = case when status = 'novo' then null else coalesce(confirmado_em, criado_em) end
+ where fornecedor_id::text like 'de0%' and serramoda.precisa_aprovar_garantia(forma_pagamento) and status <> 'cancelado';
+
 drop function serramoda._demo_pedido(uuid, uuid, double precision, text);

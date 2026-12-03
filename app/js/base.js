@@ -105,6 +105,14 @@ SM.etiqueta = (tipo, valor) => {
   return `<span class="etiqueta ${cor}">${SM.esc(texto)}</span>`;
 };
 
+// Garantia do shopping na venda (cheque/boleto precisam de aprovação)
+SM.nomes.garantia = {
+  pendente: ['Garantia: aguardando shopping', 'alerta'],
+  aprovada: ['Com garantia do shopping', 'ok'],
+  recusada: ['Sem garantia (recusada)', 'erro'],
+};
+SM.etiquetaGarantia = (st) => (SM.nomes.garantia[st] ? SM.etiqueta('garantia', st) : '<span class="pequeno suave">não se aplica</span>');
+
 SM.ehAPrazo = (prazos) => String(prazos || '0').split('/').some((d) => Number(d) > 0);
 
 SM.textoCondicao = (forma, prazos) => {
