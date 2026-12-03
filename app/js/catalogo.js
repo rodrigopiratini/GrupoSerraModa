@@ -51,7 +51,7 @@ SM.rota('inicio', async (tela) => {
   const lojista = SM.estado.lojista.id;
   const hoje = new Date().toISOString().slice(0, 10);
   const [promos, categorias, fornecedores, novidades, maisVend, repos, pontos, patroc] = await Promise.all([
-    SM.q(SM.db.from('promocoes').select('id,titulo,descricao,banner_url,desconto_pct,fornecedor_id,fim')
+    SM.q(SM.db.from('promocoes').select('id,titulo,subtitulo,chamada,cor_fundo,cor_texto,descricao,banner_url,desconto_pct,fornecedor_id,fim,fornecedores(nome_fantasia)').eq('aprovacao', 'aprovada').lte('inicio', new Date().toISOString()).or(`fim.is.null,fim.gte.${new Date().toISOString()}`)
       .eq('ativo', true).order('inicio', { ascending: false }).limit(6)),
     SM.q(SM.db.from('categorias').select('id,nome').eq('ativo', true).order('ordem')),
     SM.q(SM.db.from('fornecedores').select('id,nome_fantasia,logo_url,localizacao,plano')
@@ -84,8 +84,7 @@ SM.rota('inicio', async (tela) => {
 
     ${promos.length ? `<div class="carrossel" id="carrossel">
       ${promos.map((p, i) => `<a class="${i ? '' : 'ativo'}" href="${p.fornecedor_id ? `#/fornecedor/${p.fornecedor_id}` : `#/catalogo?promo=${p.id}`}">
-        ${p.banner_url ? `<img src="${SM.esc(SM.urlFoto(p.banner_url))}" alt="${SM.esc(p.titulo)}">`
-          : `<div class="promo promo-luxo" style="height:100%"><small>Campanha</small><h3>${SM.esc(p.titulo)}</h3><span>Ver ofertas →</span></div>`}</a>`).join('')}
+        ${SM.artePromo(p)}</a>`).join('')}
       <div class="pontos">${promos.map((_, i) => `<button data-i="${i}" class="${i ? '' : 'ativo'}" aria-label="Banner ${i + 1}"></button>`).join('')}</div>
     </div>` : ''}
 
@@ -224,6 +223,7 @@ SM.rota('catalogo', async (tela, _param, busca) => {
 // Busca do topo
 SM.$('#busca-topo').addEventListener('submit', (ev) => {
   ev.preventDefault();
+  if (document.body.dataset.portal !== 'lojista') return;   // fornecedor/shopping: a busca só filtra a tela
   const q = ev.target.q.value.trim();
   SM.ir(q ? `#/catalogo?q=${encodeURIComponent(q)}` : '#/catalogo');
 });

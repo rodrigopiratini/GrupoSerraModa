@@ -1309,4 +1309,10 @@ insert into serramoda.membros (user_id, fornecedor_id, papel)
 insert into serramoda.plataforma_admins (email, nome) values ('lojista.demo@example.com', 'Demonstração')
   on conflict (email) do nothing;
 
+-- Campanhas no formato de arte (cor, subtítulo e chamada; sem banner pronto)
+set local session_replication_role = replica;   -- sem o gatilho de aprovação: campanhas de demonstração já aprovadas
+update serramoda.promocoes set banner_url = null, subtitulo = descricao, chamada = 'Ver ofertas', aprovacao = 'aprovada', cor_fundo = '#5a3330' where id = 'de2f5c1a-0b52-2327-4a7c-19a3f272a765';
+update serramoda.promocoes set banner_url = null, subtitulo = descricao, chamada = 'Aproveitar', aprovacao = 'aprovada', cor_fundo = '#0b0a0b' where id = 'de2d9e75-3c80-54cc-6145-6ac7fac1ac89';
+update serramoda.promocoes set banner_url = null, subtitulo = descricao, chamada = 'Ver jeans', aprovacao = 'aprovada', cor_fundo = '#1f3a5f' where id = 'de22589b-1ced-4dec-bf88-78d0c3b7986f';
+
 commit;

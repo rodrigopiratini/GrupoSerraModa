@@ -8,38 +8,67 @@
    ===================================================================== */
 SM.rota('f/produtos', async (tela, _p, busca) => {
   const f = SM.estado.fornecedor;
-  const q = busca.get('q') || '';
-  const [produtos, vendidos] = await Promise.all([
-    SM.q(SM.db.from('produtos').select('id,nome,referencia,preco,preco_promocional,ativo,destaque,categorias(nome),produto_fotos(url,ordem),produto_variacoes(estoque,ativo)')
+  const filtro = busca.get('f') || 'todos';
+  const d90 = new Date(Date.now() - 90 * 86400000).toISOString();
+  const [produtos, painel, itens] = await Promise.all([
+    SM.q(SM.db.from('produtos').select('id,nome,referencia,preco,preco_promocional,ativo,destaque,criado_em,categorias(nome),produto_fotos(url,ordem),produto_variacoes(cor,tamanho,estoque,ativo)')
       .eq('fornecedor_id', f.id).order('criado_em', { ascending: false })),
     SM.q(SM.db.rpc('painel_fornecedor', { p_fornecedor: f.id })),
+    SM.q(SM.db.from('pedido_itens').select('produto_id,quantidade,total,pedidos!inner(fornecedor_id,status,criado_em)')
+      .eq('pedidos.fornecedor_id', f.id).neq('pedidos.status', 'cancelado').gte('pedidos.criado_em', d90).limit(8000)),
   ]);
-  const top = Object.fromEntries(vendidos.top_produtos.map((t) => [t.id, t.qtd]));
-  const parados = new Set(vendidos.produtos_parados.map((x) => x.id));
-  const lista = produtos.filter((p) => !q || `${p.nome} ${p.referencia}`.toLowerCase().includes(q.toLowerCase()));
-  const estoque = (p) => {
+  const parados = new Set(painel.produtos_parados.map((x) => x.id));
+  const venda = {};
+  itens.forEach((i) => { const v = (venda[i.produto_id] ||= { pc: 0, rs: 0 }); v.pc += i.quantidade; v.rs += Number(i.total); });
+  // Estoque: total de peças e quais combinações de cor/tamanho estão zeradas
+  const est = (p) => {
     const vs = (p.produto_variacoes || []).filter((v) => v.ativo);
-    if (vs.every((v) => v.estoque === null)) return '<span class="suave">sob consulta</span>';
-    const tot = vs.reduce((s, v) => s + (v.estoque || 0), 0);
-    const zer = vs.filter((v) => v.estoque === 0).length;
-    return `${tot} pç${zer ? ` <span class="etiqueta alerta">${zer} esgotada(s)</span>` : ''}`;
+    const controla = vs.some((v) => v.estoque !== null);
+    const zeradas = vs.filter((v) => v.estoque === 0);
+    return { controla, total: vs.reduce((s, v) => s + (v.estoque || 0), 0), grades: vs.length, zeradas,
+             semEstoque: controla && vs.length && zeradas.length === vs.length };
   };
-  tela.innerHTML = `${SM.cabecalho('Produtos', `${produtos.filter((p) => p.ativo).length} ativos no catálogo do shopping`,
-      '<a class="botao" href="#/f/produto/novo">+ Novo produto</a>')}
-    <div class="filtros"><input class="entrada" id="filtro" placeholder="Buscar por nome ou referência" value="${SM.esc(q)}"></div>
-    <div class="cartao rolagem"><table class="tabela">
-      <thead><tr><th></th><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>Estoque</th><th>Desempenho</th><th>Situação</th></tr></thead>
-      <tbody>${lista.map((p) => `<tr class="clicavel" data-id="${p.id}">
-        <td><div class="mini-foto">${SM.foto(SM.primeiraFoto(p.produto_fotos), p.nome)}</div></td>
-        <td><b>${SM.esc(p.nome)}</b><br><span class="pequeno suave">Ref. ${SM.esc(p.referencia || '—')}</span></td>
+  const info = Object.fromEntries(produtos.map((p) => [p.id, est(p)]));
+  const filtros = {
+    todos: ['Todos', () => true], ativos: ['Ativos', (p) => p.ativo], pausados: ['Pausados', (p) => !p.ativo],
+    falta: ['Com falta na grade', (p) => info[p.id].zeradas.length > 0], parados: ['Parados 60 dias', (p) => parados.has(p.id)],
+  };
+  const lista = produtos.filter(filtros[filtro][1]);
+  const pecasEstoque = produtos.reduce((s, p) => s + info[p.id].total, 0);
+  const valorEstoque = produtos.reduce((s, p) => s + info[p.id].total * Number(p.preco_promocional ?? p.preco), 0);
+  const maxVenda = Math.max(1, ...Object.values(venda).map((v) => v.pc));
+
+  tela.innerHTML = `${SM.cabecalho('Produtos', 'Clique no produto para editar fotos, preço, grade e estoque.', '<a class="botao" href="#/f/produto/novo">+ Novo produto</a>')}
+    <div class="kpis">
+      <div class="kpi escuro"><small>No catálogo</small><b>${produtos.filter((p) => p.ativo).length}</b><span>${produtos.filter((p) => !p.ativo).length} pausado(s)</span></div>
+      <div class="kpi"><small>Peças em estoque</small><b>${pecasEstoque.toLocaleString('pt-BR')}</b><span>${SM.compacto(valorEstoque)} a preço de venda</span></div>
+      <div class="kpi"><small>Vendidas em 90 dias</small><b>${Object.values(venda).reduce((s, v) => s + v.pc, 0).toLocaleString('pt-BR')}</b><span>${SM.compacto(Object.values(venda).reduce((s, v) => s + v.rs, 0))}</span></div>
+      <div class="kpi ${produtos.some((p) => info[p.id].zeradas.length) ? 'alerta' : 'ok'} clicavel" data-ir="#/f/produtos?f=falta"><small>Com falta na grade</small><b>${produtos.filter((p) => info[p.id].zeradas.length).length}</b><span>${produtos.filter((p) => info[p.id].semEstoque).length} totalmente esgotado(s)</span></div>
+      <div class="kpi clicavel" data-ir="#/f/produtos?f=parados"><small>Parados há 60 dias</small><b>${parados.size}</b><span>sem nenhuma venda</span></div>
+    </div>
+    <div class="abas-tela">${Object.entries(filtros).map(([k, [n, fn]]) => `<a class="${k === filtro ? 'ativo' : ''}" href="#/f/produtos?f=${k}">${n} <span class="suave">${produtos.filter(fn).length}</span></a>`).join('')}</div>
+    <div class="cartao tabela-premium rolagem"><table class="tabela compacta">
+      <thead><tr><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th class="num">Estoque</th><th>Grade (cor/tamanho)</th><th class="num">Vendas 90d</th><th class="num">Dura</th><th>Situação</th><th></th></tr></thead>
+      <tbody>${lista.map((p) => { const e = info[p.id]; const v = venda[p.id] || { pc: 0, rs: 0 };
+        const dura = e.controla && v.pc ? Math.round(e.total / (v.pc / 90)) : null;
+        const faltam = e.zeradas.map((z) => [z.cor, z.tamanho].filter(Boolean).join(' ')).join(', ');
+        return `<tr data-href="#/f/produto/${p.id}">
+        <td><div class="celula-nome"><span class="mini-foto">${SM.foto(SM.primeiraFoto(p.produto_fotos), p.nome)}</span>
+          <div><b>${SM.esc(p.nome)}</b><span class="sub">Ref. ${SM.esc(p.referencia || '—')}</span></div></div></td>
         <td>${SM.esc(p.categorias?.nome || '')}</td>
-        <td class="num">${SM.precoHtml(p)}</td>
-        <td>${estoque(p)}</td>
-        <td>${top[p.id] ? `<span class="etiqueta ok">🔥 ${top[p.id]} pç em 90d</span>` : parados.has(p.id) ? '<span class="etiqueta alerta">Parado há 60d</span>' : ''}</td>
-        <td>${p.ativo ? '<span class="etiqueta ok">Ativo</span>' : '<span class="etiqueta">Pausado</span>'} ${p.destaque ? '<span class="etiqueta info">Destaque</span>' : ''}</td>
-      </tr>`).join('')}</tbody></table>${lista.length ? '' : SM.vazio('Nenhum produto encontrado.')}</div>`;
-  SM.$$('tr[data-id]', tela).forEach((tr) => tr.addEventListener('click', () => SM.ir(`#/f/produto/${tr.dataset.id}`)));
-  SM.$('#filtro').addEventListener('change', (ev) => SM.ir(`#/f/produtos?q=${encodeURIComponent(ev.target.value)}`));
+        <td class="num" data-ordem="${Number(p.preco_promocional ?? p.preco)}">${SM.precoHtml(p)}</td>
+        <td class="num" data-ordem="${e.controla ? e.total : -1}">${e.controla ? `<b>${e.total}</b> pç` : '<span class="suave">sob consulta</span>'}</td>
+        <td data-ordem="${e.zeradas.length}">${!e.controla ? '<span class="suave pequeno">—</span>'
+          : e.semEstoque ? '<span class="etiqueta erro">esgotado em todas</span>'
+          : e.zeradas.length ? `<span class="etiqueta alerta" title="Sem estoque: ${SM.esc(faltam)}">${e.zeradas.length} de ${e.grades} sem estoque</span><span class="sub">falta: ${SM.esc(faltam.length > 34 ? faltam.slice(0, 34) + '…' : faltam)}</span>`
+          : `<span class="st entregue">${e.grades} completas</span>`}</td>
+        <td class="num" data-ordem="${v.pc}"><b>${v.pc}</b> pç<div class="medidor fino" style="width:70px;margin-left:auto"><span style="width:${(v.pc / maxVenda) * 100}%"></span></div></td>
+        <td class="num" data-ordem="${dura ?? 99999}">${dura === null ? '<span class="suave">—</span>' : `<span class="${dura < 15 ? 'texto-erro' : ''}">${dura} dias</span>`}</td>
+        <td>${p.ativo ? '<span class="st entregue">Ativo</span>' : '<span class="st cancelado">Pausado</span>'}${p.destaque ? '<span class="sub">⭐ destaque</span>' : ''}${parados.has(p.id) ? '<span class="sub" style="color:var(--st-novo)">parado há 60d</span>' : ''}</td>
+        <td class="direita"><span class="seta-linha">›</span></td></tr>`; }).join('')}</tbody></table>${lista.length ? '' : SM.vazio('Nenhum produto neste filtro.')}</div>
+    <p class="nota"><b>Grade</b> = cada combinação de cor e tamanho. "2 de 8 sem estoque" quer dizer que o produto ainda tem peças, mas duas combinações acabaram.
+      <b>Dura</b> = em quantos dias o estoque acaba no ritmo de venda dos últimos 90 dias.</p>`;
+  SM.$$('[data-ir]', tela).forEach((k) => k.addEventListener('click', () => SM.ir(k.dataset.ir)));
 });
 
 

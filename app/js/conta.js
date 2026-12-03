@@ -6,30 +6,31 @@
 /* =====================================================================
    BLOCO 01 — TELA CONTA
    ===================================================================== */
-SM.rota('conta', async (tela) => {
+SM.rota('conta', async (tela, _p, busca) => {
   const l = SM.estado.lojista;
   const dono = l.papel === 'dono';
+  const aba = dono ? (busca.get('aba') || 'dados') : 'dados';
   const lojas = SM.estado.acesso.lojistas || [];
-  const equipe = dono ? await SM.q(SM.db.from('membros').select('id,user_id,papel,criado_em').eq('lojista_id', l.id)) : [];
   const situacao = { pendente: ['Em análise', 'alerta'], aprovado: ['Aprovado', 'ok'],
                      bloqueado: ['Bloqueado', 'erro'], recusado: ['Recusado', 'erro'] }[l.situacao];
 
   tela.innerHTML = `
-    <div class="titulo-tela"><h1>Minha conta</h1>
-      <span class="etiqueta ${situacao[1]}">${situacao[0]}</span></div>
-
-    <div class="linha-flex mb">
-      <a class="botao secundario" href="#/favoritos">Favoritos</a>
+    <div class="titulo-tela"><div><h1>Minha conta</h1><p class="suave" style="margin:0">${SM.esc(l.nome_fantasia)} • entrou como ${SM.esc(SM.estado.usuario.email)}</p></div>
+      <span class="etiqueta ${situacao[1]}">${situacao[0]}</span><span class="espaco"></span>
       ${lojas.length > 1 ? `<select class="entrada" id="trocar-loja" style="width:auto">
         ${lojas.map((x) => `<option value="${x.id}" ${x.id === l.id ? 'selected' : ''}>${SM.esc(x.nome)}</option>`).join('')}
       </select>` : ''}
-      <span class="espaco"></span>
-      <button class="botao secundario" id="sair">Sair</button>
+      <a class="botao secundario" href="#/favoritos">Favoritos</a>
+      <button class="botao secundario" id="sair">Sair</button></div>
+
+    <div class="abas-tela">
+      <a href="#/conta?aba=dados" class="${aba === 'dados' ? 'ativo' : ''}">Dados da loja</a>
+      ${dono ? `<a href="#/conta?aba=usuarios" class="${aba === 'usuarios' ? 'ativo' : ''}">Usuários e acessos</a>` : ''}
     </div>
 
+    ${aba === 'usuarios' ? '<div id="equipe">' + SM.carregando() + '</div>' : `
     <form id="form-conta" class="cartao">
-      <h2>Dados da loja</h2>
-      <p class="pequeno suave">CNPJ ${SM.esc(SM.mascaraCnpj(l.cnpj))} • Entrou como ${SM.esc(SM.estado.usuario.email)}</p>
+      <h2>Dados da loja <span class="espaco"></span><span class="info-h">CNPJ ${SM.esc(SM.mascaraCnpj(l.cnpj))}</span></h2>
       <div class="grade-campos">
         <div class="campo"><label>Nome da loja</label><input name="nome_fantasia" required value="${SM.esc(l.nome_fantasia)}"></div>
         <div class="campo"><label>Razão social</label><input name="razao_social" value="${SM.esc(l.razao_social)}"></div>
@@ -48,28 +49,18 @@ SM.rota('conta', async (tela) => {
       </div>
       ${dono ? '<button class="botao" type="submit">Salvar alterações</button>'
         : '<p class="pequeno suave">Só o responsável pela loja pode alterar estes dados.</p>'}
-    </form>
+    </form>`}`;
 
-    ${dono ? `<section class="cartao">
-      <h2>Equipe</h2>
-      <p class="pequeno suave">Dê acesso a funcionários da sua loja. A pessoa precisa criar a conta no app antes,
-        com o e-mail que você vai informar.</p>
-      <p>${equipe.length} pessoa(s) com acesso.</p>
-      <form id="form-equipe" class="linha-flex">
-        <input class="entrada" name="email" type="email" required placeholder="E-mail da pessoa" style="flex:1;min-width:220px">
-        <button class="botao" type="submit">Dar acesso</button>
-      </form>
-    </section>` : ''}`;
-
-  const f = SM.$('#form-conta');
-  f.whatsapp.addEventListener('input', () => { f.whatsapp.value = SM.mascaraFone(f.whatsapp.value); });
-  f.cep.addEventListener('blur', () => SM.buscarCep(f));
   SM.$('#sair').addEventListener('click', SM.sair);
   SM.$('#trocar-loja')?.addEventListener('change', async (ev) => {
     localStorage.setItem('serramoda-loja', ev.target.value);
     await SM.aoEntrar();
   });
+  if (aba === 'usuarios') return SM.gestaoEquipe(SM.$('#equipe'), { lojista: l.id }, l.nome_fantasia);
 
+  const f = SM.$('#form-conta');
+  f.whatsapp.addEventListener('input', () => { f.whatsapp.value = SM.mascaraFone(f.whatsapp.value); });
+  f.cep.addEventListener('blur', () => SM.buscarCep(f));
   f.addEventListener('submit', (ev) => {
     ev.preventDefault();
     if (!dono) return;
@@ -80,18 +71,6 @@ SM.rota('conta', async (tela) => {
       try {
         SM.estado.lojista = { ...(await SM.q(SM.db.from('lojistas').update(dados).eq('id', l.id).select().single())), papel: l.papel };
         SM.aviso('Dados salvos!', 'ok');
-      } catch (e) { SM.erro(e); }
-    });
-  });
-
-  SM.$('#form-equipe')?.addEventListener('submit', (ev) => {
-    ev.preventDefault();
-    const email = ev.target.email.value.trim();
-    SM.ocupado(SM.$('button', ev.target), async () => {
-      try {
-        await SM.q(SM.db.rpc('vincular_membro', { p_email: email, p_lojista: l.id, p_papel: 'equipe' }));
-        SM.aviso(`Acesso liberado para ${email}.`, 'ok');
-        SM.mostrarTela();
       } catch (e) { SM.erro(e); }
     });
   });

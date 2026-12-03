@@ -15,26 +15,55 @@ SM.filtrosPedido = {
 
 SM.rota('pedidos', async (tela, _p, busca) => {
   const filtro = busca.get('f') || 'todos';
-  let c = SM.db.from('pedidos')
-    .select('id,numero,status,total,forma_pagamento,prazos,origem,criado_em,codigo_rastreio,garantia_status,fornecedores(nome_fantasia),pedido_itens(quantidade)')
-    .eq('lojista_id', SM.estado.lojista.id).order('criado_em', { ascending: false }).limit(100);
-  if (SM.filtrosPedido[filtro][1]) c = c.in('status', SM.filtrosPedido[filtro][1]);
-  const pedidos = await SM.q(c);
+  const lojista = SM.estado.lojista.id;
+  const [todos, titulos] = await Promise.all([
+    SM.q(SM.db.from('pedidos')
+      .select('id,numero,status,subtotal,desconto,frete,total,forma_pagamento,prazos,origem,criado_em,transportadora,codigo_rastreio,garantia_status,fornecedores(nome_fantasia,logo_url),pedido_itens(quantidade)')
+      .eq('lojista_id', lojista).order('criado_em', { ascending: false }).limit(500)),
+    SM.q(SM.db.from('v_titulos').select('pedido_id,situacao,valor').eq('lojista_id', lojista).limit(3000)),
+  ]);
+  const parc = {};
+  titulos.forEach((t) => { const x = (parc[t.pedido_id] ||= { n: 0, pagas: 0, atraso: 0 });
+    if (t.situacao === 'cancelado') return; x.n += 1; if (t.situacao === 'pago') x.pagas += 1;
+    if (['vencido', 'inadimplente', 'coberto'].includes(t.situacao)) x.atraso += 1; });
+  const ano = Date.now() - 365 * 86400000;
+  const validos = todos.filter((p) => p.status !== 'cancelado');
+  const do12 = validos.filter((p) => new Date(p.criado_em) >= ano);
+  const soma = (l, k = 'total') => l.reduce((s, p) => s + Number(p[k] || 0), 0);
+  const andamento = validos.filter((p) => !['entregue'].includes(p.status));
+  const conta = (k) => (SM.filtrosPedido[k][1] ? todos.filter((p) => SM.filtrosPedido[k][1].includes(p.status)).length : todos.length);
+  const pedidos = SM.filtrosPedido[filtro][1] ? todos.filter((p) => SM.filtrosPedido[filtro][1].includes(p.status)) : todos;
+  const etapa = (st) => SM.passosPedido.indexOf(st);
 
-  tela.innerHTML = `
-    <h1>Meus pedidos</h1>
-    <div class="chips">${Object.entries(SM.filtrosPedido).map(([k, [nome]]) =>
-      `<a class="chip ${k === filtro ? 'ativo' : ''}" href="#/pedidos?f=${k}">${nome}</a>`).join('')}</div>
-    ${pedidos.length ? `<div class="lista">${pedidos.map((p) => {
-      const pecas = (p.pedido_itens || []).reduce((s, i) => s + i.quantidade, 0);
-      return `<a class="cartao pedido-card" href="#/pedido/${p.id}">
-        <span><span class="numero">Nº ${p.numero}</span> • ${SM.esc(p.fornecedores?.nome_fantasia)}</span>
-        <span class="preco">${SM.reais(p.total)}</span>
-        <span class="pequeno suave">${SM.dataHora(p.criado_em)} • ${pecas} peças • ${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}
-          ${p.origem === 'presencial' ? ' • compra no shopping' : ''}</span>
-        <span>${SM.etiqueta('status', p.status)}${p.garantia_status === 'pendente' && p.status === 'novo' ? ' <span class="etiqueta alerta">aguardando liberação do shopping</span>' : ''}</span>
-      </a>`;
-    }).join('')}</div>`
+  tela.innerHTML = `${SM.cabecalho('Meus pedidos', 'Clique no pedido para ver itens, parcelas e andamento.', '<a class="botao" href="#/catalogo">Fazer pedido</a>')}
+    <div class="kpis">
+      <div class="kpi escuro"><small>Comprado em 12 meses</small><b>${SM.compacto(soma(do12))}</b><span>${do12.length} pedidos</span></div>
+      <div class="kpi"><small>Ticket médio</small><b>${SM.compacto(do12.length ? soma(do12) / do12.length : 0)}</b><span>por pedido</span></div>
+      <div class="kpi"><small>Peças em 12 meses</small><b>${do12.reduce((s, p) => s + (p.pedido_itens || []).reduce((t, i) => t + i.quantidade, 0), 0).toLocaleString('pt-BR')}</b><span>${new Set(do12.map((p) => p.fornecedores?.nome_fantasia)).size} marcas</span></div>
+      <div class="kpi ${andamento.length ? 'alerta' : ''}"><small>Em andamento</small><b>${andamento.length}</b><span>${SM.compacto(soma(andamento))}</span></div>
+      <div class="kpi ok"><small>Economia (descontos)</small><b>${SM.compacto(soma(do12, 'desconto'))}</b><span>cashback e condições especiais</span></div>
+    </div>
+    <div class="linha-flex" style="align-items:flex-start"><div class="abas-tela">${Object.entries(SM.filtrosPedido).map(([k, [nome]]) =>
+      `<a class="${k === filtro ? 'ativo' : ''}" href="#/pedidos?f=${k}">${nome} <span class="suave">${conta(k)}</span></a>`).join('')}</div></div>
+    ${pedidos.length ? `<div class="cartao tabela-premium rolagem"><table class="tabela compacta clicavel">
+      <thead><tr><th>Pedido</th><th>Marca</th><th class="num">Peças</th><th>Pagamento</th><th class="num">Total</th><th>Parcelas</th><th>Andamento</th><th>Entrega</th><th></th></tr></thead>
+      <tbody>${pedidos.map((p) => {
+        const pecas = (p.pedido_itens || []).reduce((s, i) => s + i.quantidade, 0);
+        const x = parc[p.id];
+        const e = etapa(p.status);
+        return `<tr data-href="#/pedido/${p.id}" style="--cor-st:var(--st-${p.status === 'em_separacao' ? 'separacao' : p.status})">
+          <td data-ordem="${p.numero}"><b>nº ${p.numero}</b><span class="sub">${SM.dataHora(p.criado_em)}</span></td>
+          <td><div class="celula-nome"><span class="monograma pequeno">${SM.esc(SM.iniciais(p.fornecedores?.nome_fantasia))}</span>
+            <div>${SM.esc(p.fornecedores?.nome_fantasia)}<span class="sub">${p.origem === 'presencial' ? 'no shopping' : 'pelo app'}</span></div></div></td>
+          <td class="num">${pecas}</td>
+          <td>${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}${p.garantia_status === 'pendente' && p.status === 'novo' ? '<span class="sub" style="color:var(--st-novo)">aguardando liberação do shopping</span>' : ''}</td>
+          <td class="num" data-ordem="${p.total}"><b>${SM.reais(p.total)}</b>${Number(p.desconto) ? `<span class="sub" style="color:var(--ok)">− ${SM.reais(p.desconto)} desc.</span>` : ''}</td>
+          <td data-ordem="${x ? x.pagas / x.n : -1}">${x ? `<span class="pequeno">${x.pagas}/${x.n} pagas</span><div class="medidor fino" style="width:80px"><span style="width:${(x.pagas / x.n) * 100}%"></span></div>${x.atraso ? `<span class="sub texto-erro">${x.atraso} em atraso</span>` : ''}` : '<span class="suave pequeno">—</span>'}</td>
+          <td data-ordem="${e}"><span class="st ${p.status}">${SM.esc(SM.nomes.status[p.status][0])}</span>
+            ${p.status !== 'cancelado' ? `<div class="progresso-etapas">${SM.passosPedido.map((_, i) => `<i class="${i <= e ? 'feito' : ''}"></i>`).join('')}</div>` : ''}</td>
+          <td class="pequeno">${p.codigo_rastreio ? `${SM.esc(p.transportadora || '')}<span class="sub">${SM.esc(p.codigo_rastreio)}</span>` : '<span class="suave">—</span>'}</td>
+          <td class="direita"><span class="seta-linha">›</span></td></tr>`;
+      }).join('')}</tbody></table></div>`
       : SM.vazio('Nenhum pedido aqui ainda.', '<a class="botao" href="#/catalogo">Ver catálogo</a>')}`;
 });
 

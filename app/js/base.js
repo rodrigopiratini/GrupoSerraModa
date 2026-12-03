@@ -222,6 +222,7 @@ SM.icones = {
   afiliados: 'M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M23 11h-6',
   aprovacoes: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9',
   formas: 'M2 7h20v12H2zM2 11h20M6 15h4M16 3l3 4M8 3 5 7',
+  credito: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4',
   comissoes: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
 };
 SM.svgIcone = (nome) => `<svg viewBox="0 0 24 24"><path d="${SM.icones[nome] || SM.icones.inicio}"/></svg>`;
@@ -233,8 +234,8 @@ SM.portais = {
     menu: [['painel', 'Painel'], ['pedidos', 'Pedidos'], ['produtos', 'Produtos'], ['vender', 'Venda no balcão', 'Balcão'],
            ['clientes', 'Clientes'], ['financeiro', 'Financeiro'], ['marketing', 'Marketing'], ['loja', 'Minha loja']] },
   admin: { nome: 'Shopping', sub: 'Gestão do shopping', prefixo: 'a/', inicio: 'painel',
-    menu: [['painel', 'Painel'], ['aprovacoes', 'Liberar vendas', 'Liberar'], ['lojistas', 'Lojistas'], ['fornecedores', 'Fornecedores', 'Marcas'], ['garantia', 'Crédito e garantia', 'Crédito'],
-           ['formas', 'Pagamentos'], ['afiliados', 'Afiliados'], ['marketing', 'Marketing'], ['comissoes', 'Comissões']] },
+    menu: [['painel', 'Painel'], ['credito', 'Crédito e liberação', 'Crédito'], ['lojistas', 'Lojistas'], ['fornecedores', 'Fornecedores', 'Marcas'],
+           ['afiliados', 'Afiliados'], ['marketing', 'Marketing'], ['comissoes', 'Comissões']] },
 };
 
 // Quais portais esta pessoa pode usar
@@ -259,7 +260,7 @@ SM.montarMenus = (portal) => {
   SM.$('#botao-mais')?.addEventListener('click', (ev) => { ev.preventDefault(); SM.$('#menu-mais').hidden = !SM.$('#menu-mais').hidden; });
   SM.$('#menu-mais')?.addEventListener('click', () => { SM.$('#menu-mais').hidden = true; });
   document.body.dataset.portal = portal;
-  SM.$('#busca-topo').hidden = portal !== 'lojista';
+  SM.$('#busca-topo input').placeholder = portal === 'lojista' ? 'Buscar nesta tela ou no catálogo' : 'Buscar nesta tela…';
   SM.$('.botao-carrinho').hidden = portal !== 'lojista';
   const portais = SM.meusPortais();
   SM.$('#troca-portal').hidden = portais.length < 2;
@@ -321,7 +322,7 @@ SM.mostrarTela = async () => {
   SM.$$('[data-rota]').forEach((a) => a.classList.toggle('ativo', a.dataset.rota === chave));
   tela.innerHTML = SM.carregando();
   window.scrollTo(0, 0);
-  try { await funcao(tela, param, busca); }
+  try { await funcao(tela, param, busca); if (tela.isConnected) SM.filtrarTela?.(); }
   catch (e) { if (!tela.isConnected) return; SM.erro(e); tela.innerHTML = SM.vazio('Não foi possível carregar esta tela.',
     '<button class="botao secundario" onclick="SM.mostrarTela()">Tentar de novo</button>'); }
 };
@@ -329,7 +330,7 @@ SM.mostrarTela = async () => {
 window.addEventListener('hashchange', () => {
   // Ao trocar de tela: some com avisos de erro antigos e limpa a busca fora do catálogo
   SM.$$('.aviso.erro').forEach((a) => a.remove());
-  if (SM.lerEndereco().chave !== 'catalogo') SM.$('#busca-topo input').value = '';
+  if (SM.lerEndereco().chave !== 'catalogo') { SM.$('#busca-topo input').value = ''; SM.$('#busca-cont').hidden = true; }
   SM.mostrarTela();
 });
 

@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="img/logo-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700;800&display=swap">
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
@@ -26,7 +26,9 @@
       <span><b>Serra Moda</b><small id="marca-sub">Atacado</small></span>
     </a>
     <form id="busca-topo" class="busca-topo" role="search">
-      <input type="search" name="q" placeholder="Buscar produto, referência ou marca" autocomplete="off">
+      <svg viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm9 2-4.3-4.3"/></svg>
+      <input type="search" name="q" placeholder="Buscar nesta tela…" autocomplete="off">
+      <span id="busca-cont" class="busca-cont" hidden></span>
     </form>
     <span class="espaco"></span>
     <div id="troca-portal" class="troca-portal" hidden></div>
@@ -57,9 +59,11 @@
   <!-- BLOCO 06 — SCRIPTS (a ordem importa) -->
   <script src="js/vendor/supabase-2.120.0.js"></script>
   <script src="js/base.js"></script>
+  <script src="js/interface.js"></script>
   <script src="js/graficos.js"></script>
   <script src="js/detalhes.js"></script>
   <script src="js/cadastros.js"></script>
+  <script src="js/equipe.js"></script>
   <script src="js/acesso.js"></script>
   <script src="js/catalogo.js"></script>
   <script src="js/carrinho.js"></script>

@@ -18,6 +18,8 @@ SM.modoTelaCheia = (ligado) => {
    BLOCO 02 — CARREGA QUEM É A PESSOA, SUA LOJA E SEU FORNECEDOR
    ===================================================================== */
 SM.carregarAcesso = async () => {
+  // Convites de equipe feitos para este e-mail viram acesso na hora
+  try { await SM.db.rpc('aceitar_convites'); } catch (e) { console.warn(e); }
   SM.estado.acesso = await SM.q(SM.db.rpc('meu_acesso'));
   const lojas = SM.estado.acesso.lojistas || [];
   const forns = SM.estado.acesso.fornecedores || [];

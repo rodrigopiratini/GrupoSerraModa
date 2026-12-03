@@ -8,50 +8,99 @@
    ===================================================================== */
 SM.rota('f/painel', async (tela) => {
   const f = SM.estado.fornecedor;
-  const p = await SM.q(SM.db.rpc('painel_fornecedor', { p_fornecedor: f.id }));
+  const desde = new Date(Date.now() - 365 * 86400000).toISOString();
+  const d90 = new Date(Date.now() - 90 * 86400000).toISOString();
+  const [p, pedidos, itens] = await Promise.all([
+    SM.q(SM.db.rpc('painel_fornecedor', { p_fornecedor: f.id })),
+    SM.q(SM.db.from('pedidos').select('id,total,criado_em,forma_pagamento,origem,status,lojista_id')
+      .eq('fornecedor_id', f.id).neq('status', 'cancelado').gte('criado_em', desde).limit(5000)),
+    SM.q(SM.db.from('pedido_itens').select('quantidade,total,produtos(categorias(nome)),pedidos!inner(fornecedor_id,status,criado_em)')
+      .eq('pedidos.fornecedor_id', f.id).neq('pedidos.status', 'cancelado').gte('pedidos.criado_em', d90).limit(6000)),
+  ]);
   const k = p.kpis, r = p.receber;
   const hora = new Date().getHours();
   const saud = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   const economia = Math.max(0, k.vendas_mes * 0.13 - k.comissao_mes - k.vendas_mes * 0.02);
+  const p90 = pedidos.filter((x) => x.criado_em >= d90);
+  const soma = (l, c = 'total') => l.reduce((s, x) => s + Number(x[c] || 0), 0);
 
-  // Sugestões automáticas a partir dos dados
+  // Canal, forma de pagamento e categorias (90 dias)
+  const canal = [{ nome: 'App', valor: soma(p90.filter((x) => x.origem !== 'presencial')) }, { nome: 'Balcão', valor: soma(p90.filter((x) => x.origem === 'presencial')) }];
+  const formas = {}; p90.forEach((x) => { const n = SM.nomes.forma[x.forma_pagamento] || x.forma_pagamento; formas[n] = (formas[n] || 0) + Number(x.total); });
+  const cats = {}; itens.forEach((i) => { const n = i.produtos?.categorias?.nome || 'Sem categoria'; cats[n] = (cats[n] || 0) + Number(i.total); });
+  // Funil: pedidos abertos por etapa
+  const etapas = [['novo', 'Aguardando', 'novo'], ['confirmado', 'Confirmados', 'confirmado'], ['em_separacao', 'Em separação', 'separacao'], ['enviado', 'Enviados', 'enviado']];
+  const funil = etapas.map(([st, nome, cor]) => { const l = pedidos.filter((x) => x.status === st); return { nome: `${nome} • ${l.length}`, valor: soma(l), cor: `var(--st-${cor})`, abrir: st === 'novo' ? 'lista|novos' : 'lista|enviar' }; });
+  // Mapa de calor: dia da semana × últimas 12 semanas
+  const dias = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const hoje0 = new Date(); hoje0.setHours(0, 0, 0, 0);
+  const inicioSem = new Date(hoje0.getTime() - hoje0.getDay() * 86400000 - 11 * 7 * 86400000);
+  const calor = dias.map(() => Array(12).fill(0));
+  pedidos.forEach((x) => { const d = new Date(x.criado_em); const sem = Math.floor((d - inicioSem) / (7 * 86400000));
+    if (sem >= 0 && sem < 12) calor[d.getDay()][sem] += Number(x.total); });
+  const colunasSem = Array.from({ length: 12 }, (_, i) => { const d = new Date(inicioSem.getTime() + i * 7 * 86400000); return i % 2 ? '' : `${d.getDate()}/${d.getMonth() + 1}`; });
+  // Melhores clientes: minigráfico dos últimos 6 meses
+  const mes6 = Array.from({ length: 6 }, (_, i) => { const d = new Date(hoje0.getFullYear(), hoje0.getMonth() - 5 + i, 1); return d.toISOString().slice(0, 7); });
+  const serieCli = (id) => mes6.map((m) => soma(pedidos.filter((x) => x.lojista_id === id && x.criado_em.startsWith(m))));
+  const ultimaCli = (id) => pedidos.filter((x) => x.lojista_id === id).reduce((u, x) => (x.criado_em > u ? x.criado_em : u), '');
+  const maxProd = Math.max(1, ...p.top_produtos.map((x) => Number(x.valor)));
+
   const dicas = [];
-  if (p.top_produtos[0]) dicas.push(`<b>${SM.esc(p.top_produtos[0].nome)}</b> é seu campeão (${p.top_produtos[0].qtd} peças em 90 dias). Impulsione no app para vender ainda mais. <a href="#/f/marketing">Impulsionar</a>`);
-  if (p.clientes_sumidos.length) dicas.push(`${p.clientes_sumidos.length} cliente(s) que compravam com frequência sumiram há mais de 60 dias. <a href="#/f/clientes?f=sumidos">Reativar pelo WhatsApp</a>`);
-  if (p.produtos_parados.length) dicas.push(`${p.produtos_parados.length} produto(s) sem venda há 60 dias — uma promoção pode girar esse estoque. <a href="#/f/marketing">Criar promoção</a>`);
-  if (p.por_uf[0]) dicas.push(`<b>${SM.esc(p.por_uf[0].uf)}</b> é o estado que mais compra de você (${SM.compacto(p.por_uf[0].valor)} em 12 meses).`);
+  if (p.top_produtos[0]) dicas.push(`<b>${SM.esc(p.top_produtos[0].nome)}</b> é seu campeão (${p.top_produtos[0].qtd} pç em 90 dias). <a href="#/f/marketing">Impulsionar</a>`);
+  if (p.clientes_sumidos.length) dicas.push(`${p.clientes_sumidos.length} cliente(s) frequentes sumiram há +60 dias. <a href="#/f/clientes?f=sumidos">Reativar</a>`);
+  if (p.produtos_parados.length) dicas.push(`${p.produtos_parados.length} produto(s) sem venda há 60 dias. <a href="#/f/marketing">Criar promoção</a>`);
+  if (p.por_uf[0]) dicas.push(`<b>${SM.esc(p.por_uf[0].uf)}</b> é o estado que mais compra (${SM.compacto(p.por_uf[0].valor)} em 12 meses).`);
+  const melhorDia = calor.map((l, i) => [dias[i], l.reduce((s, v) => s + v, 0)]).sort((a, b) => b[1] - a[1])[0];
+  if (melhorDia && melhorDia[1]) dicas.push(`<b>${melhorDia[0]}</b> é o dia em que você mais vende. Programe lançamentos e promoções para ele.`);
 
-  tela.innerHTML = `${SM.cabecalho(`${saud}, ${SM.esc(f.nome_fantasia)}!`, new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }),
+  tela.innerHTML = `${SM.cabecalho(`${saud}, ${SM.esc(f.nome_fantasia)}`, new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }),
       '<a class="botao" href="#/f/vender">+ Venda no balcão</a>')}
     <div class="alertas">
-      <a class="alerta-card ${p.pedidos_novos ? '' : 'ok'}" href="#" ${SM.ab('lista', 'novos')}><b>${p.pedidos_novos}</b> pedido(s) novo(s) para confirmar</a>
-      <a class="alerta-card info" href="#" ${SM.ab('lista', 'enviar')}><b>${p.para_enviar}</b> pedido(s) para separar e enviar</a>
+      <a class="alerta-card ${p.pedidos_novos ? 'alerta' : 'ok'}" href="#" ${SM.ab('lista', 'novos')}><b>${p.pedidos_novos}</b> pedido(s) para confirmar</a>
+      <a class="alerta-card info" href="#" ${SM.ab('lista', 'enviar')}><b>${p.para_enviar}</b> para separar e enviar</a>
       <a class="alerta-card ${Number(r.vencido) ? 'erro' : 'ok'}" href="#" ${SM.ab('lista', 'atraso')}><b>${SM.compacto(r.vencido)}</b> a receber em atraso</a>
       <a class="alerta-card" href="#" ${SM.ab('lista', 'sumidos')}><b>${p.clientes_sumidos.length}</b> cliente(s) para reativar</a>
     </div>
-    <div class="indicadores quatro">
-      ${SM.indicador('Vendas em 30 dias', SM.reais(k.vendas_mes), SM.variacao(k.vendas_mes, k.vendas_mes_ant), 'destaque', 'lista|vendas30')}
-      ${SM.indicador('Pedidos em 30 dias', k.pedidos_mes, `Ticket médio ${SM.reais(k.ticket_medio)}`, '', 'lista|vendas30')}
-      ${SM.indicador('Clientes ativos', k.clientes_90d, 'compraram nos últimos 90 dias', '', 'lista|clientes90')}
-      ${SM.indicador('A receber (30 dias)', SM.reais(r.prox30), `Total em aberto ${SM.compacto(r.aberto)}`, '', 'lista|receber30')}
-      ${SM.indicador('Economia vs. guia', SM.reais(economia), `Comissão do shopping em 30 dias: ${SM.reais(k.comissao_mes)}`, 'ok', 'lista|economia')}
+    <div class="kpis">
+      <div class="kpi escuro clicavel" ${SM.ab('lista', 'vendas30')}><small>Vendas 30 dias</small><b>${SM.compacto(k.vendas_mes)}</b><span>${SM.variacao(k.vendas_mes, k.vendas_mes_ant).replace(' vs 30 dias anteriores', ' vs mês ant.') || '—'}</span></div>
+      <div class="kpi clicavel" ${SM.ab('lista', 'vendas30')}><small>Pedidos 30 dias</small><b>${k.pedidos_mes}</b><span>ticket ${SM.compacto(k.ticket_medio)}</span></div>
+      <div class="kpi clicavel" ${SM.ab('lista', 'clientes90')}><small>Clientes ativos</small><b>${k.clientes_90d}</b><span>últimos 90 dias</span></div>
+      <div class="kpi"><small>Vendas 12 meses</small><b>${SM.compacto(soma(pedidos))}</b><span>${pedidos.length} pedidos</span></div>
+      <div class="kpi clicavel" ${SM.ab('lista', 'receber30')}><small>A receber 30 dias</small><b>${SM.compacto(r.prox30)}</b><span>em aberto ${SM.compacto(r.aberto)}</span></div>
+      <div class="kpi ok clicavel" ${SM.ab('lista', 'economia')}><small>Economia vs guia</small><b>${SM.compacto(economia)}</b><span>comissão ${SM.compacto(k.comissao_mes)}</span></div>
     </div>
     <div class="grade-painel">
-      <div class="cartao c8"><h2>Vendas nos últimos 12 meses <span class="espaco"></span><span class="pequeno suave">clique num mês para detalhar</span></h2><div id="g-vendas"></div></div>
+      <div class="cartao c8"><h2>Vendas por mês <span class="espaco"></span><span class="info-h">12 meses • clique num mês para detalhar</span></h2><div id="g-vendas"></div></div>
+      <div class="cartao c4"><h2>Pedidos em aberto <span class="espaco"></span><a class="ver" href="#/f/pedidos">quadro</a></h2>
+        ${SM.g.barrasH(funil)}
+        <h2 class="mt">Canal de venda <span class="espaco"></span><span class="info-h">90 dias</span></h2>
+        ${SM.g.empilhada(canal.map((c, i) => ({ ...c, cor: SM.g.cores[i] })))}</div>
+      <div class="cartao c4"><h2>Formas de pagamento <span class="espaco"></span><span class="info-h">90 dias</span></h2>${SM.g.rosca(Object.entries(formas).map(([nome, valor]) => ({ nome, valor })), { rotulo: 'vendido' })}</div>
+      <div class="cartao c4"><h2>Categorias <span class="espaco"></span><span class="info-h">90 dias</span></h2>${SM.g.rosca(Object.entries(cats).map(([nome, valor]) => ({ nome, valor })), { rotulo: 'vendido' })}</div>
+      <div class="cartao c4"><h2>Vendas por estado <span class="espaco"></span><span class="info-h">12 meses</span></h2>
+        ${SM.g.barrasH(p.por_uf.slice(0, 7).map((x, i) => ({ nome: x.uf, valor: x.valor, abrir: `lista|uf:${x.uf}`, cor: i ? SM.g.cor2 : SM.g.cor1 })))}</div>
+      <div class="cartao c6"><h2>Produtos campeões <span class="espaco"></span><span class="info-h">90 dias</span></h2>
+        <table class="tabela compacta"><thead><tr><th>Produto</th><th class="num">Peças</th><th class="num">Faturado</th><th>Participação</th></tr></thead>
+        <tbody>${p.top_produtos.map((x) => `<tr ${SM.ab('produto', x.id)} class="clicavel">
+          <td><div class="celula-nome"><span class="mini-foto">${SM.foto(x.foto, x.nome)}</span><div><b>${SM.esc(x.nome)}</b><span class="sub">${SM.esc(x.referencia || '')}</span></div></div></td>
+          <td class="num"><b>${x.qtd}</b></td><td class="num">${SM.compacto(x.valor)}</td>
+          <td style="min-width:90px"><div class="medidor fino"><span style="width:${(Number(x.valor) / maxProd) * 100}%"></span></div></td></tr>`).join('')}</tbody></table></div>
+      <div class="cartao c6"><h2>Melhores clientes <span class="espaco"></span><a class="ver" href="#" ${SM.ab('lista', 'top_clientes')}>ver todos</a></h2>
+        <table class="tabela compacta"><thead><tr><th>Cliente</th><th class="num">Pedidos</th><th class="num">12 meses</th><th>6 meses</th><th>Última</th></tr></thead>
+        <tbody>${p.top_clientes.map((x) => { const u = ultimaCli(x.id); const d = u ? Math.floor((Date.now() - new Date(u)) / 86400000) : null;
+          return `<tr ${SM.ab('cliente', x.id)} class="clicavel">
+          <td><b>${SM.esc(x.nome)}</b><span class="sub">${SM.esc(x.cidade || '')}/${x.uf || ''}</span></td><td class="num">${x.pedidos}</td>
+          <td class="num"><b>${SM.compacto(x.valor)}</b></td><td>${SM.g.faisca(serieCli(x.id))}</td>
+          <td data-ordem="${d ?? 9999}" class="${d > 60 ? 'texto-erro' : d > 30 ? '' : ''}">${d === null ? '—' : d === 0 ? 'hoje' : `há ${d}d`}</td></tr>`; }).join('')}</tbody></table></div>
+      <div class="cartao c8"><h2>Quando você vende <span class="espaco"></span><span class="info-h">valor vendido por dia, últimas 12 semanas</span></h2>
+        ${SM.g.calor(dias, colunasSem, calor, { formato: SM.compacto })}</div>
       <div class="cartao c4"><h2>Sugestões para vender mais</h2>
-        <div class="lista">${dicas.map((d) => `<div class="dica-ia"><svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6 6l1.5 1.5M16.5 16.5 18 18M6 18l1.5-1.5M16.5 7.5 18 6M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/></svg><span>${d}</span></div>`).join('') || '<p class="suave">Tudo certo por aqui!</p>'}</div>
-      </div>
-      <div class="cartao c4"><h2>Produtos campeões <span class="espaco"></span><span class="pequeno suave">90 dias</span></h2>
-        ${SM.g.ranking(p.top_produtos.map((x) => ({ nome: x.nome, valor: x.qtd, imagem: x.foto, detalhe: `${SM.esc(x.referencia || '')} • ${SM.reais(x.valor)}`, abrir: `produto|${x.id}` })), { formato: (v) => `${v} pç` })}</div>
-      <div class="cartao c4"><h2>Melhores clientes <span class="espaco"></span><a class="ver" href="#" ${SM.ab('lista', 'top_clientes')}>ver todos</a></h2>
-        ${SM.g.ranking(p.top_clientes.map((x) => ({ nome: x.nome, valor: x.valor, detalhe: `${SM.esc(x.cidade || '')}/${x.uf || ''} • ${x.pedidos} pedidos`, abrir: `cliente|${x.id}` })), { formato: SM.compacto })}</div>
-      <div class="cartao c4"><h2>Vendas por estado <span class="espaco"></span><span class="pequeno suave">12 meses</span></h2>
-        ${SM.g.ranking(p.por_uf.slice(0, 7).map((x) => ({ nome: x.uf, valor: x.valor, abrir: `lista|uf:${x.uf}` })), { formato: SM.compacto })}</div>
+        <div class="lista">${dicas.map((d) => `<div class="dica-ia"><svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6 6l1.5 1.5M16.5 16.5 18 18M6 18l1.5-1.5M16.5 7.5 18 6M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/></svg><span>${d}</span></div>`).join('') || '<p class="suave">Tudo certo por aqui!</p>'}</div></div>
     </div>`;
 
   const desenhar = () => SM.g.area(SM.$('#g-vendas'), p.serie.map((s) => ({ rotulo: SM.mesCurto(s.mes), valor: Number(s.vendas),
     dica: `<b>${SM.mesCurto(s.mes)}</b><br>${SM.reais(s.vendas)}<br>${s.pedidos} pedidos<br><i>clique para detalhar</i>` })),
-    { nome: 'Vendas por mês', aoClicar: (i) => SM.abrir('lista', `mes:${p.serie[i].mes}`) });
+    { nome: 'Vendas por mês', altura: 240, aoClicar: (i) => SM.abrir('lista', `mes:${p.serie[i].mes}`) });
   desenhar(); SM.g.aoRedimensionar(desenhar);
 });
 
@@ -61,7 +110,7 @@ SM.rota('f/painel', async (tela) => {
    ===================================================================== */
 SM.colunasKanban = [
   ['novo', 'Novos'], ['confirmado', 'Confirmados'], ['em_separacao', 'Em separação'],
-  ['enviado', 'Enviados'], ['entregue', 'Entregues (recentes)'],
+  ['enviado', 'Enviados'], ['entregue', 'Entregues'],
 ];
 
 // Para onde cada situação pode ir
@@ -132,24 +181,24 @@ SM.rota('f/pedidos', async (tela, _p, busca) => {
   const q = busca.get('q') || '';
   let c = SM.db.from('pedidos').select('id,numero,status,total,frete,desconto,origem,forma_pagamento,prazos,garantia_status,criado_em,transportadora,codigo_rastreio,lojistas(nome_fantasia,cidade,uf)')
     .eq('fornecedor_id', f.id).neq('status', 'cancelado').order('criado_em', { ascending: false }).limit(300);
-  if (/^\d+$/.test(q)) c = c.eq('numero', Number(q));
   const pedidos = (await SM.q(c)).map((p) => ({ ...p, lojista_nome: p.lojistas?.nome_fantasia }));
   const porId = Object.fromEntries(pedidos.map((p) => [p.id, p]));
   const mini = (p) => `<div class="pedido-mini clicavel" draggable="${SM.passosDo(p).length ? 'true' : 'false'}" data-id="${p.id}" ${SM.ab('pedido', p.id)}>
-      <b>${SM.esc(p.lojista_nome)}</b>
-      <span class="pequeno suave">nº ${p.numero} • ${SM.esc(p.lojistas?.cidade || '')}/${p.lojistas?.uf || ''}</span>
-      <div class="linha-flex"><span class="pequeno">${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}</span><b>${SM.reais(p.total)}</b></div>
-      <div class="linha-flex"><span class="pequeno suave">${SM.dataHora(p.criado_em)}</span>
+      <div class="linha-flex"><span class="num-ped">nº ${p.numero}</span><span class="espaco"></span>
         ${p.origem === 'presencial' ? '<span class="etiqueta">balcão</span>' : '<span class="etiqueta info">app</span>'}</div>
+      <b>${SM.esc(p.lojista_nome)}</b>
+      <span class="pequeno suave">${SM.esc(p.lojistas?.cidade || '')}/${p.lojistas?.uf || ''} • ${SM.dataHora(p.criado_em)}</span>
+      <div class="linha-flex"><span class="pequeno">${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}</span><span class="espaco"></span><b>${SM.reais(p.total)}</b></div>
+      ${p.codigo_rastreio ? `<span class="pequeno suave">🚚 ${SM.esc(p.transportadora || '')} ${SM.esc(p.codigo_rastreio)}</span>` : ''}
       ${p.garantia_status === 'pendente' ? '<span class="etiqueta alerta">🔒 aguardando liberação do shopping</span>' : ''}</div>`;
 
   tela.innerHTML = `${SM.cabecalho('Pedidos', 'Arraste o cartão para a próxima etapa, ou clique nele para ver, editar e movimentar o pedido.',
-      `<form id="busca-pedido" class="linha-flex"><input class="entrada" name="q" placeholder="Nº do pedido" value="${SM.esc(q)}" style="width:150px"></form>`)}
+      `<span class="filtro-local"><svg viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm9 2-4.3-4.3"/></svg><input class="entrada" data-filtro placeholder="Filtrar: nº, cliente, cidade, forma…" value="${SM.esc(q)}"></span>`)}
     <div class="kanban">${SM.colunasKanban.map(([st, nome]) => {
       const lista = pedidos.filter((p) => p.status === st).slice(0, st === 'entregue' ? 15 : 80);
       const soma = lista.reduce((s, p) => s + Number(p.total), 0);
-      return `<div class="coluna" data-coluna="${st}"><h3><span>${nome}</span><span class="suave">${lista.length} • ${SM.compacto(soma)}</span></h3>
-        ${lista.map(mini).join('') || '<p class="pequeno suave centro vazio-coluna">Nada por aqui</p>'}</div>`;
+      return `<div class="coluna" data-coluna="${st}"><h3><span>${nome}</span><span class="contagem">${lista.length}</span><span class="espaco"></span><span class="suave">${SM.compacto(soma)}</span></h3>
+        ${lista.map(mini).join('')}<p class="pequeno suave centro vazio-coluna" ${lista.length ? 'hidden' : ''}>Nada por aqui</p></div>`;
     }).join('')}</div>
     <div class="zona-cancelar" data-coluna="cancelado">Solte aqui para cancelar o pedido</div>
     <p class="pequeno suave mt">No celular, toque no pedido para movimentá-lo e editá-lo.</p>`;
@@ -191,7 +240,7 @@ SM.rota('f/pedidos', async (tela, _p, busca) => {
       if (await SM.moverPedido(p, col.dataset.coluna)) SM.mostrarTela();
     });
   });
-  SM.$('#busca-pedido').addEventListener('submit', (ev) => { ev.preventDefault(); SM.ir(`#/f/pedidos?q=${encodeURIComponent(ev.target.q.value.trim())}`); });
+  if (q) SM.filtrarArea(tela, q);
 });
 
 
@@ -316,36 +365,65 @@ SM.ligarAcoesTitulos = (tela) => {
 SM.rota('f/clientes', async (tela, _p, busca) => {
   const f = SM.estado.fornecedor;
   const filtro = busca.get('f') || 'todos';
-  const pedidos = await SM.q(SM.db.from('pedidos').select('lojista_id,total,criado_em,status,lojistas(id,nome_fantasia,cidade,uf,whatsapp)')
-    .eq('fornecedor_id', f.id).neq('status', 'cancelado').order('criado_em', { ascending: false }).limit(2000));
+  const [pedidos, abertos, configs] = await Promise.all([
+    SM.q(SM.db.from('pedidos').select('lojista_id,total,criado_em,status,lojistas(id,nome_fantasia,cidade,uf,whatsapp)')
+      .eq('fornecedor_id', f.id).neq('status', 'cancelado').order('criado_em', { ascending: false }).limit(5000)),
+    SM.q(SM.db.from('v_titulos').select('lojista_id,valor,situacao').eq('fornecedor_id', f.id).in('situacao', ['aberto', 'vencido', 'inadimplente'])),
+    SM.q(SM.db.from('cliente_condicoes').select('*').eq('fornecedor_id', f.id)),
+  ]);
+  const cfg = Object.fromEntries(configs.map((c) => [c.lojista_id, c]));
+  const hoje0 = new Date(); hoje0.setHours(0, 0, 0, 0);
+  const mes6 = Array.from({ length: 6 }, (_, i) => new Date(hoje0.getFullYear(), hoje0.getMonth() - 5 + i, 1).toISOString().slice(0, 7));
   const mapa = {};
   pedidos.forEach((p) => {
-    const c = (mapa[p.lojista_id] ||= { ...p.lojistas, pedidos: 0, total: 0, ultima: p.criado_em });
-    c.pedidos += 1; c.total += Number(p.total);
+    const c = (mapa[p.lojista_id] ||= { ...p.lojistas, id: p.lojista_id, pedidos: 0, total: 0, ultima: p.criado_em, datas: [],
+      meses: Object.fromEntries(mes6.map((m) => [m, 0])), receber: 0, atraso: 0 });
+    c.pedidos += 1; c.total += Number(p.total); c.datas.push(new Date(p.criado_em));
+    const m = p.criado_em.slice(0, 7); if (m in c.meses) c.meses[m] += Number(p.total);
   });
-  const hoje = Date.now();
-  let clientes = Object.values(mapa).map((c) => ({ ...c, dias: Math.floor((hoje - new Date(c.ultima)) / 86400000) }))
-    .sort((a, b) => b.total - a.total);
-  const situacao = (c) => c.dias > 60 ? (c.pedidos >= 2 ? ['Sumido', 'erro'] : ['Inativo', '']) : c.dias > 30 ? ['Esfriando', 'alerta'] : ['Ativo', 'ok'];
-  const contagem = { todos: clientes.length, ativos: clientes.filter((c) => c.dias <= 30).length,
-                     esfriando: clientes.filter((c) => c.dias > 30 && c.dias <= 60).length, sumidos: clientes.filter((c) => c.dias > 60 && c.pedidos >= 2).length };
-  if (filtro === 'ativos') clientes = clientes.filter((c) => c.dias <= 30);
-  if (filtro === 'esfriando') clientes = clientes.filter((c) => c.dias > 30 && c.dias <= 60);
-  if (filtro === 'sumidos') clientes = clientes.filter((c) => c.dias > 60 && c.pedidos >= 2);
+  abertos.forEach((t) => { const c = mapa[t.lojista_id]; if (!c) return; c.receber += Number(t.valor); if (t.situacao !== 'aberto') c.atraso += Number(t.valor); });
+  const clientes = Object.values(mapa).map((c) => {
+    const ds = c.datas.sort((a, b) => a - b);
+    const freq = ds.length > 1 ? Math.round((ds[ds.length - 1] - ds[0]) / 86400000 / (ds.length - 1)) : null;
+    return { ...c, dias: Math.floor((Date.now() - new Date(c.ultima)) / 86400000), freq, ticket: c.total / c.pedidos };
+  }).sort((a, b) => b.total - a.total);
+  const situacao = (c) => c.dias > 60 ? (c.pedidos >= 2 ? ['Sumido', 'cancelado'] : ['Inativo', '']) : c.dias > 30 ? ['Esfriando', 'novo'] : ['Ativo', 'entregue'];
+  const grupos = { todos: () => true, ativos: (c) => c.dias <= 30, esfriando: (c) => c.dias > 30 && c.dias <= 60, sumidos: (c) => c.dias > 60 && c.pedidos >= 2 };
+  const nomes = { todos: 'Todos', ativos: 'Ativos (30 dias)', esfriando: 'Esfriando (31–60)', sumidos: 'Sumidos (+60)' };
+  const totalGeral = clientes.reduce((s, c) => s + c.total, 0);
+  const top5 = clientes.slice(0, 5).reduce((s, c) => s + c.total, 0);
+  const freqs = clientes.filter((c) => c.freq).map((c) => c.freq);
+  const lista = clientes.filter(grupos[filtro]);
   const msg = (c) => SM.linkWhats(c.whatsapp, c.dias > 30
-    ? `Oi, pessoal da ${c.nome_fantasia}! Aqui é da ${f.nome_fantasia}. Chegou coleção nova de inverno e separei novidades com a cara da sua loja. Dá uma olhada no app Serra Moda! 😊`
+    ? `Oi, pessoal da ${c.nome_fantasia}! Aqui é da ${f.nome_fantasia}. Chegou coleção nova e separei novidades com a cara da sua loja. Dá uma olhada no app Serra Moda! 😊`
     : `Oi, pessoal da ${c.nome_fantasia}! Aqui é da ${f.nome_fantasia}. Obrigado pela parceria!`);
 
-  tela.innerHTML = `${SM.cabecalho('Clientes', 'Lojistas que compram de você, com alerta de quem está esfriando.')}
-    <div class="chips">${[['todos', 'Todos'], ['ativos', 'Ativos (30 dias)'], ['esfriando', 'Esfriando (31–60)'], ['sumidos', 'Sumidos (+60)']]
-      .map(([k, n]) => `<a class="chip ${k === filtro ? 'ativo' : ''}" href="#/f/clientes?f=${k}">${n} • ${contagem[k]}</a>`).join('')}</div>
-    <div class="cartao rolagem"><table class="tabela clicavel">
-      <thead><tr><th>Cliente</th><th>Cidade</th><th class="num">Pedidos</th><th class="num">Total comprado</th><th>Última compra</th><th>Situação</th><th></th></tr></thead>
-      <tbody>${clientes.map((c) => { const [s, cor] = situacao(c); const w = msg(c); return `<tr ${SM.ab('cliente', c.id)}>
-        <td><b>${SM.esc(c.nome_fantasia)}</b></td><td>${SM.esc(c.cidade || '')}/${c.uf || ''}</td>
-        <td class="num">${c.pedidos}</td><td class="num">${SM.reais(c.total)}</td>
-        <td>${SM.data(c.ultima)}<br><span class="pequeno suave">há ${c.dias} dias</span></td>
-        <td><span class="etiqueta ${cor}">${s}</span></td>
-        <td class="direita">${w ? `<a class="botao secundario pequeno" target="_blank" rel="noopener" href="${w}">${c.dias > 30 ? 'Reativar' : 'WhatsApp'}</a>` : ''}</td></tr>`; }).join('')}
-      </tbody></table>${clientes.length ? '' : SM.vazio('Nenhum cliente neste filtro.')}</div>`;
+  tela.innerHTML = `${SM.cabecalho('Clientes', 'Quem compra de você, com que frequência e quem está esfriando. Clique no cliente para ver tudo e configurar condições.')}
+    <div class="kpis">
+      <div class="kpi escuro"><small>Clientes</small><b>${clientes.length}</b><span>${clientes.filter(grupos.ativos).length} ativos em 30 dias</span></div>
+      <div class="kpi"><small>Ticket médio</small><b>${SM.compacto(pedidos.length ? totalGeral / pedidos.length : 0)}</b><span>por pedido</span></div>
+      <div class="kpi"><small>Compra a cada</small><b>${freqs.length ? Math.round(freqs.reduce((s, x) => s + x, 0) / freqs.length) + ' dias' : '—'}</b><span>média dos recorrentes</span></div>
+      <div class="kpi ${clientes.filter(grupos.esfriando).length ? 'alerta' : ''} clicavel" data-ir="#/f/clientes?f=esfriando"><small>Esfriando</small><b>${clientes.filter(grupos.esfriando).length}</b><span>31 a 60 dias sem comprar</span></div>
+      <div class="kpi ${clientes.filter(grupos.sumidos).length ? 'erro' : ''} clicavel" data-ir="#/f/clientes?f=sumidos"><small>Sumidos</small><b>${clientes.filter(grupos.sumidos).length}</b><span>mais de 60 dias</span></div>
+      <div class="kpi"><small>Concentração</small><b>${totalGeral ? Math.round((top5 / totalGeral) * 100) : 0}%</b><span>das vendas nos 5 maiores</span></div>
+    </div>
+    <div class="abas-tela">${Object.keys(grupos).map((k) => `<a class="${k === filtro ? 'ativo' : ''}" href="#/f/clientes?f=${k}">${nomes[k]} <span class="suave">${clientes.filter(grupos[k]).length}</span></a>`).join('')}</div>
+    <div class="cartao tabela-premium rolagem"><table class="tabela compacta clicavel">
+      <thead><tr><th>Cliente</th><th class="num">Pedidos</th><th class="num">Total</th><th class="num">Ticket</th><th class="num">Compra a cada</th><th>6 meses</th><th>Última compra</th><th class="num">A receber</th><th>Condições</th><th>Situação</th><th></th></tr></thead>
+      <tbody>${lista.map((c) => { const [s, cor] = situacao(c); const w = msg(c); const cc = cfg[c.id];
+        const tags = cc ? [cc.bloqueado && '<span class="etiqueta erro">bloqueado</span>', Number(cc.desconto_pct) && `<span class="etiqueta ok">${Number(cc.desconto_pct)}% desc.</span>`,
+          cc.so_a_vista && '<span class="etiqueta">só à vista</span>', cc.cashback_pct != null && `<span class="etiqueta info">${Number(cc.cashback_pct)}% cashback</span>`].filter(Boolean).join(' ') : '';
+        return `<tr ${SM.ab('cliente', c.id)}>
+        <td><div class="celula-nome"><span class="monograma pequeno">${SM.esc(SM.iniciais(c.nome_fantasia))}</span>
+          <div><b>${SM.esc(c.nome_fantasia)}</b><span class="sub">${SM.esc(c.cidade || '')}/${c.uf || ''}</span></div></div></td>
+        <td class="num">${c.pedidos}</td><td class="num" data-ordem="${c.total}"><b>${SM.compacto(c.total)}</b></td><td class="num" data-ordem="${c.ticket}">${SM.compacto(c.ticket)}</td>
+        <td class="num" data-ordem="${c.freq ?? 9999}">${c.freq ? `${c.freq} dias` : '<span class="suave">—</span>'}</td>
+        <td data-ordem="${Object.values(c.meses).reduce((s, v) => s + v, 0)}">${SM.g.faisca(Object.values(c.meses), { cor: c.dias > 30 ? '#b9a9ae' : SM.g.cor1 })}</td>
+        <td data-ordem="${c.dias}">${SM.data(c.ultima)}<span class="sub">${c.dias === 0 ? 'hoje' : `há ${c.dias} dias`}</span></td>
+        <td class="num" data-ordem="${c.receber}">${c.receber ? SM.compacto(c.receber) : '<span class="suave">—</span>'}${c.atraso ? `<span class="sub texto-erro">${SM.compacto(c.atraso)} atrasado</span>` : ''}</td>
+        <td>${tags || '<span class="suave pequeno">padrão</span>'}</td>
+        <td><span class="st ${cor}">${s}</span></td>
+        <td class="acoes">${w ? `<a class="botao secundario pequeno" target="_blank" rel="noopener" href="${w}">${c.dias > 30 ? 'Reativar' : 'WhatsApp'}</a>` : ''}</td></tr>`; }).join('')}
+      </tbody></table>${lista.length ? '' : SM.vazio('Nenhum cliente neste filtro.')}</div>`;
+  SM.$$('[data-ir]', tela).forEach((k) => k.addEventListener('click', () => SM.ir(k.dataset.ir)));
 });

@@ -194,6 +194,113 @@ SM.g.participacao = (a, b, [na, nb]) => {
     <span><i style="background:${SM.g.cor2}"></i>${nb} ${(100 - pa).toFixed(0)}%</span></div>`;
 };
 
+/* =====================================================================
+   BLOCO 06 — CORES PARA CATEGORIAS (ordem fixa, validada para daltonismo)
+   Rosa, azul-ardósia, verde-água, âmbar, violeta, laranja; o resto vira "Outros".
+   ===================================================================== */
+SM.g.cores = ['#d61a84', '#5a6fb0', '#00a888', '#f2a600', '#6a4ce2', '#f47230'];
+SM.g.corOutros = '#bdb3b6';
+// Junta o que passar de 6 itens em "Outros"
+SM.g.agrupar = (itens, max = 6) => {
+  const ord = itens.slice().sort((a, b) => Number(b.valor) - Number(a.valor));
+  if (ord.length <= max) return ord;
+  const resto = ord.slice(max - 1).reduce((s, i) => s + Number(i.valor), 0);
+  return [...ord.slice(0, max - 1), { nome: 'Outros', valor: resto, outros: true }];
+};
+
+
+/* =====================================================================
+   BLOCO 07 — ROSCA (participação: forma de pagamento, categoria, canal)
+   itens: [{ nome, valor }]   centro: texto grande no meio
+   ===================================================================== */
+SM.g.rosca = (itens, { formato = SM.compacto, centro = '', rotulo = 'total' } = {}) => {
+  const lista = SM.g.agrupar(itens.filter((i) => Number(i.valor) > 0));
+  const total = lista.reduce((s, i) => s + Number(i.valor), 0);
+  if (!total) return '<p class="suave pequeno">Sem dados no período.</p>';
+  const R = 70, r = 46, C = 75;
+  let ang = -Math.PI / 2;
+  const fatias = lista.map((i, n) => {
+    const frac = Number(i.valor) / total;
+    const a0 = ang, a1 = ang + frac * Math.PI * 2 - (lista.length > 1 ? 0.025 : 0);
+    ang += frac * Math.PI * 2;
+    const p = (a, rr) => `${(C + rr * Math.cos(a)).toFixed(2)},${(C + rr * Math.sin(a)).toFixed(2)}`;
+    const grande = a1 - a0 > Math.PI ? 1 : 0;
+    const d = frac >= 0.999
+      ? `M${C},${C - R} A${R},${R} 0 1,1 ${C - 0.01},${C - R} L${C - 0.01},${C - r} A${r},${r} 0 1,0 ${C},${C - r} Z`
+      : `M${p(a0, R)} A${R},${R} 0 ${grande},1 ${p(a1, R)} L${p(a1, r)} A${r},${r} 0 ${grande},0 ${p(a0, r)} Z`;
+    const cor = i.outros ? SM.g.corOutros : SM.g.cores[n % SM.g.cores.length];
+    return { ...i, d, cor, pct: frac * 100 };
+  });
+  const id = 'r' + Math.random().toString(36).slice(2, 8);
+  setTimeout(() => {
+    const svg = document.getElementById(id); if (!svg) return;
+    svg.querySelectorAll('path').forEach((pa, n) => {
+      pa.addEventListener('pointermove', (ev) => { svg.classList.add('focando'); pa.classList.add('foco');
+        SM.g.dica.mostrar(`<b>${SM.esc(fatias[n].nome)}</b><br>${SM.reais(fatias[n].valor) === formato(fatias[n].valor) ? SM.reais(fatias[n].valor) : formato(fatias[n].valor)} • ${fatias[n].pct.toFixed(1)}%`, ev.clientX, ev.clientY); });
+      pa.addEventListener('pointerleave', () => { svg.classList.remove('focando'); pa.classList.remove('foco'); SM.g.dica.esconder(); });
+    });
+  });
+  return `<div class="rosca"><svg id="${id}" viewBox="0 0 150 150" role="img">${fatias.map((f) => `<path d="${f.d}" fill="${f.cor}"/>`).join('')}
+      <text x="75" y="76" text-anchor="middle" class="centro-valor">${SM.esc(centro || SM.g.eixoCurto(total))}</text>
+      <text x="75" y="92" text-anchor="middle" class="centro-rotulo">${SM.esc(rotulo)}</text></svg>
+    <div class="rosca-legenda">${fatias.map((f) => `<div><i style="background:${f.cor}"></i><span>${SM.esc(f.nome)}</span><b>${formato(f.valor)}</b><em>${f.pct.toFixed(0)}%</em></div>`).join('')}</div></div>`;
+};
+
+
+/* =====================================================================
+   BLOCO 08 — MAPA DE CALOR (ex.: dia da semana × semana, hora × dia)
+   linhas: ['Seg',...]  colunas: ['S1',...]  valores[linha][coluna]
+   ===================================================================== */
+SM.g.calor = (linhas, colunas, valores, { formato = SM.reais, nomeValor = '' } = {}) => {
+  const max = Math.max(0, ...valores.flat().map(Number));
+  // Rampa de um tom só (rosa), do claro ao escuro
+  const tom = (v) => { if (!v) return '#f3eeeb'; const t = 0.18 + 0.82 * (v / max);
+    return `color-mix(in srgb, #a8125f ${Math.round(t * 100)}%, #fbe3f0)`; };
+  return `<div class="calor" style="grid-template-columns:34px repeat(${colunas.length},1fr)">
+    <span></span>${colunas.map((c) => `<span class="cab">${SM.esc(c)}</span>`).join('')}
+    ${linhas.map((l, i) => `<span class="rot">${SM.esc(l)}</span>${colunas.map((c, j) => { const v = Number(valores[i][j] || 0);
+      return `<span class="cel" style="background:${tom(v)}" title="${SM.esc(`${l} ${c}: ${formato(v)}${nomeValor}`)}"></span>`; }).join('')}`).join('')}
+  </div>
+  <div class="legenda-n" style="margin-top:.5rem"><span>menos</span>${[0.2, 0.45, 0.7, 1].map((t) => `<i style="background:color-mix(in srgb, #a8125f ${Math.round((0.18 + 0.82 * t) * 100)}%, #fbe3f0);margin:0"></i>`).join('')}<span>mais</span></div>`;
+};
+
+
+/* =====================================================================
+   BLOCO 09 — BARRAS HORIZONTAIS (comparar nomes: estados, categorias, faixas)
+   itens: [{ nome, valor, abrir?, cor? }]
+   ===================================================================== */
+SM.g.barrasH = (itens, { formato = SM.compacto, cor = SM.g.cor1 } = {}) => {
+  if (!itens.length) return '<p class="suave pequeno">Sem dados no período.</p>';
+  const max = Math.max(...itens.map((i) => Number(i.valor)), 1);
+  return `<div class="barrash">${itens.map((i) => `<div class="lin${i.abrir ? ' clicavel' : ''}"${i.abrir ? ` data-abrir="${SM.esc(i.abrir)}"` : ''} title="${SM.esc(i.nome)}: ${SM.esc(formato(i.valor))}">
+    <span>${SM.esc(i.nome)}</span><span class="bar"><i style="width:${(Number(i.valor) / max) * 100}%;background:${i.cor || cor}"></i></span><b>${formato(i.valor)}</b></div>`).join('')}</div>`;
+};
+
+
+/* =====================================================================
+   BLOCO 10 — FAIXA EMPILHADA (partes de um todo: idade dos recebíveis etc.)
+   itens: [{ nome, valor, cor }]
+   ===================================================================== */
+SM.g.empilhada = (itens, { formato = SM.compacto } = {}) => {
+  const total = itens.reduce((s, i) => s + Number(i.valor), 0) || 1;
+  return `<div class="empilhada">${itens.filter((i) => Number(i.valor) > 0).map((i) => `<span style="width:${(Number(i.valor) / total) * 100}%;background:${i.cor}" title="${SM.esc(i.nome)}: ${SM.esc(formato(i.valor))}"></span>`).join('')}</div>
+    <div class="legenda-n">${itens.map((i) => `<span><i style="background:${i.cor}"></i>${SM.esc(i.nome)} <b>${formato(i.valor)}</b></span>`).join('')}</div>`;
+};
+
+
+/* =====================================================================
+   BLOCO 11 — MINIGRÁFICO DE LINHA (faísca, para dentro de tabelas)
+   ===================================================================== */
+SM.g.faisca = (valores, { largura = 84, altura = 24, cor = SM.g.cor1 } = {}) => {
+  const v = valores.map(Number);
+  if (v.length < 2 || !Math.max(...v)) return '<span class="suave pequeno">—</span>';
+  const max = Math.max(...v), x = (i) => 2 + (i * (largura - 4)) / (v.length - 1), y = (n) => altura - 3 - (n / max) * (altura - 6);
+  return `<svg class="faisca" width="${largura}" height="${altura}" viewBox="0 0 ${largura} ${altura}" style="width:${largura}px;height:${altura}px">
+    <path d="${SM.g.curva(v.map((n, i) => [x(i), y(n)]))}" fill="none" stroke="${cor}" stroke-width="1.6"/>
+    <circle cx="${x(v.length - 1)}" cy="${y(v[v.length - 1])}" r="2.4" fill="${cor}" stroke="none"/></svg>`;
+};
+
+
 // Redesenha gráficos quando a janela muda de tamanho
 SM.g.aoRedimensionar = (fn) => {
   let t;
