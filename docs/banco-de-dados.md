@@ -70,7 +70,7 @@ Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
 | `registrar_venda_presencial(...)` | Fornecedor | Registra venda do balcão (garante a cobertura) |
 | `baixar_titulo(titulo, data, valor)` | Fornecedor / admin | Marca a parcela como paga |
 | `registrar_inadimplencia(titulo, obs)` | Fornecedor | Aciona a garantia do shopping (cheque/boleto só se a venda foi aprovada) |
-| `decidir_garantia_venda(pedido, decisao, obs)` | Admin | Aprova ou recusa a garantia de uma venda em cheque/boleto |
+| `decidir_garantia_venda(pedido, decisao, obs)` | Admin | Libera (com garantia) ou recusa (cancela) um pedido em cheque/boleto. Antes disso o pedido fica travado para o fornecedor |
 | `decidir_inadimplencia(id, decisao, valor, obs)` | Admin | Cobre, recusa ou marca como recuperada |
 | `vincular_membro(email, fornecedor, lojista, papel)` | Admin / dono | Dá acesso a uma pessoa |
 

@@ -16,7 +16,7 @@ SM.filtrosPedido = {
 SM.rota('pedidos', async (tela, _p, busca) => {
   const filtro = busca.get('f') || 'todos';
   let c = SM.db.from('pedidos')
-    .select('id,numero,status,total,forma_pagamento,prazos,origem,criado_em,codigo_rastreio,fornecedores(nome_fantasia),pedido_itens(quantidade)')
+    .select('id,numero,status,total,forma_pagamento,prazos,origem,criado_em,codigo_rastreio,garantia_status,fornecedores(nome_fantasia),pedido_itens(quantidade)')
     .eq('lojista_id', SM.estado.lojista.id).order('criado_em', { ascending: false }).limit(100);
   if (SM.filtrosPedido[filtro][1]) c = c.in('status', SM.filtrosPedido[filtro][1]);
   const pedidos = await SM.q(c);
@@ -32,7 +32,7 @@ SM.rota('pedidos', async (tela, _p, busca) => {
         <span class="preco">${SM.reais(p.total)}</span>
         <span class="pequeno suave">${SM.dataHora(p.criado_em)} • ${pecas} peças • ${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}
           ${p.origem === 'presencial' ? ' • compra no shopping' : ''}</span>
-        <span>${SM.etiqueta('status', p.status)}</span>
+        <span>${SM.etiqueta('status', p.status)}${p.garantia_status === 'pendente' && p.status === 'novo' ? ' <span class="etiqueta alerta">aguardando liberação do shopping</span>' : ''}</span>
       </a>`;
     }).join('')}</div>`
       : SM.vazio('Nenhum pedido aqui ainda.', '<a class="botao" href="#/catalogo">Ver catálogo</a>')}`;
@@ -58,7 +58,10 @@ SM.rota('pedido', async (tela, id) => {
 
   tela.innerHTML = `
     <a class="voltar" href="#/pedidos">‹ Meus pedidos</a>
-    <div class="titulo-tela mt"><h1>Pedido nº ${p.numero}</h1>${SM.etiqueta('status', p.status)}</div>
+    <div class="titulo-tela mt"><h1>Pedido nº ${p.numero}</h1>${SM.etiqueta('status', p.status)}
+      ${p.garantia_status === 'pendente' && p.status === 'novo' ? '<span class="etiqueta alerta">Aguardando liberação do shopping</span>' : ''}</div>
+    ${p.garantia_status === 'pendente' && p.status === 'novo' ? `<div class="faixa mt" style="border-radius:10px">Compras em cheque ou boleto passam pela
+      liberação do shopping antes de seguir para a marca. Você recebe a confirmação aqui.</div>` : ''}
 
     ${p.status !== 'cancelado' ? `<div class="passos">${SM.passosPedido.map((_, i) =>
       `<span class="${i <= etapa ? 'feito' : ''}"></span>`).join('')}</div>` : ''}

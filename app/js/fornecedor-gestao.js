@@ -18,7 +18,7 @@ SM.rota('f/vender', async (tela) => {
   const linhas = [];
   let cliente = null, credito = null;
 
-  tela.innerHTML = `${SM.cabecalho('Venda no balcão', 'Registre a venda feita na loja física. Vendas em cheque ou boleto vão para a aprovação do shopping — aprovadas, ficam com a garantia em caso de inadimplência.')}
+  tela.innerHTML = `${SM.cabecalho('Venda no balcão', 'Registre a venda feita na loja física. Em cheque ou boleto, a venda só segue depois que o shopping liberar — e aí fica com a garantia em caso de inadimplência.')}
     <div class="pdv">
       <div>
         <section class="cartao"><h2>1. Cliente</h2>
@@ -67,7 +67,9 @@ SM.rota('f/vender', async (tela) => {
     const aPrazo = SM.ehAPrazo(SM.$('#prazos').value);
     const precisaAprovar = ['cheque', 'boleto'].includes(SM.$('#forma').value);
     const el = SM.$('#alerta-credito');
-    el.innerHTML = (precisaAprovar ? '<span class="etiqueta alerta">Cheque/boleto: o shopping precisa aprovar esta venda para ela ter garantia</span><br>' : '')
+    SM.$('#entregue').disabled = precisaAprovar;
+    if (precisaAprovar) SM.$('#entregue').checked = false;
+    el.innerHTML = (precisaAprovar ? '<span class="etiqueta alerta">🔒 Cheque/boleto: a venda fica aguardando a liberação do shopping. Entregue a mercadoria só depois de liberada.</span><br>' : '')
       + (!credito || !aPrazo ? '' : credito.pendencia
       ? '<span class="etiqueta erro">Cliente com título em atraso — venda a prazo fica marcada para o shopping avaliar a garantia</span>'
       : Number(credito.disponivel) < total ? `<span class="etiqueta alerta">Acima do crédito disponível (${SM.reais(credito.disponivel)}) — fica marcada para avaliação</span>`
@@ -122,8 +124,8 @@ SM.rota('f/vender', async (tela) => {
         p_itens: linhas.map(({ rotulo, ...l }) => l), p_forma: SM.$('#forma').value, p_prazos: SM.$('#prazos').value, p_observacao: SM.$('#obs').value || null,
         p_entregue: SM.$('#entregue').checked, p_data: SM.$('#data-venda').value || null, p_afiliado: SM.$('#guia').value || null }));
       const aprovar = ['cheque', 'boleto'].includes(SM.$('#forma').value);
-      SM.aviso((SM.$('#entregue').checked ? 'Venda registrada como entregue!' : 'Venda registrada! Agora é só despachar.')
-        + (aprovar ? ' O shopping vai analisar a garantia.' : ''), 'ok');
+      SM.aviso(aprovar ? 'Venda registrada! Agora aguarde a liberação do shopping antes de entregar a mercadoria.'
+        : SM.$('#entregue').checked ? 'Venda registrada como entregue!' : 'Venda registrada! Agora é só despachar.', 'ok');
       SM.ir(`#/f/pedido/${id}`);
     } catch (e) { SM.erro(e); }
   }));
@@ -320,7 +322,7 @@ SM.rota('f/loja', async (tela) => {
              <a class="botao pequeno" target="_blank" rel="noopener" href="${SM.linkWhats('54999999999', `Olá! Quero conhecer o plano Premium para a ${f.nome_fantasia}.`)}">Quero ser Premium</a>`}
       </div>
       <div class="cartao c12"><h2>Formas de pagamento que você aceita</h2>
-        <p class="pequeno suave" style="margin-top:0">Condições "para todos" aparecem a qualquer lojista; condições especiais só para o cliente escolhido. Compras a prazo respeitam o limite pré-aprovado pelo shopping, e cada venda em cheque ou boleto precisa da aprovação do shopping para ter garantia.</p>
+        <p class="pequeno suave" style="margin-top:0">Condições "para todos" aparecem a qualquer lojista; condições especiais só para o cliente escolhido. Compras a prazo respeitam o limite pré-aprovado pelo shopping, e cada pedido em cheque ou boleto só é liberado para você depois da aprovação do shopping (e aí tem garantia).</p>
         <table class="tabela"><thead><tr><th>Forma</th><th>Prazos</th><th>Para quem</th><th>Descrição</th><th>Situação</th><th></th></tr></thead><tbody>
           ${conds.map((c) => `<tr><td>${SM.esc(SM.nomes.forma[c.forma])}</td><td>${SM.esc(SM.textoCondicao(c.forma, c.prazos))}</td>
             <td>${c.lojista_id ? `<span class="etiqueta ok">${SM.esc(c.lojistas?.nome_fantasia || 'cliente')}</span>` : 'Todos'}</td>

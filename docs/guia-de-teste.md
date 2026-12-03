@@ -79,9 +79,9 @@ O login de demonstração tem os **três papéis ao mesmo tempo**. No topo da te
 
 ### 1.7 Garantia do shopping (inadimplência)
 1. Só vale para vendas **registradas no sistema** (pelo app ou "Venda no balcão").
-2. Venda em **cheque ou boleto** só tem garantia depois que o **shopping aprova** aquela venda
-   (em **Crédito e garantia → Vendas aguardando aprovação**). O limite do lojista é o valor pré-aprovado;
-   a aprovação é venda a venda. Pix, cartão e dinheiro não precisam de aprovação.
+2. Pedido em **cheque ou boleto** fica **travado** para o fornecedor até o shopping **liberar**
+   (em **Shopping → Liberar vendas**). Liberado: segue e tem garantia. Recusado: é cancelado.
+   O limite do lojista é o valor pré-aprovado; a liberação é pedido a pedido. Pix, cartão e dinheiro não passam por isso.
 3. Parcela **vencida e não paga** → o fornecedor clica **"Acionar garantia"**.
 4. O lojista fica bloqueado para compras a prazo no shopping inteiro.
 5. O shopping decide:
@@ -146,10 +146,11 @@ O login de demonstração tem os **três papéis ao mesmo tempo**. No topo da te
 ### 2.3 Portal do Shopping
 | Tela | O que tem |
 |---|---|
-| **Painel** | Alertas (cadastros, vendas para aprovar, garantias, anúncios, visitas) • vendas do mês • receita do shopping • vendas 12 meses • economia gerada • gráfico **App × Presencial** • adoção do digital • rankings de marcas, lojistas, estados e categorias • crédito • mídia • **Simulador do modelo de negócio** |
+| **Painel** | Alertas (cadastros, pedidos para liberar, garantias, anúncios, visitas) • vendas do mês • receita do shopping • vendas 12 meses • economia gerada • gráfico **App × Presencial** • adoção do digital • rankings de marcas, lojistas, estados e categorias • crédito • mídia • **Simulador do modelo de negócio** |
 | **Lojistas** | Filtro por situação • compras 12 meses • barra de uso do crédito • **Gerir**: aprovar, bloquear, definir limite, motivo |
 | **Fornecedores** | Plano, comissão (%) e situação editáveis direto na tabela |
-| **Crédito e garantia** | **Vendas em cheque/boleto para aprovar** (Aprovar / Recusar / aprovar em lote) • exposição a prazo, atraso, valor coberto • fila de garantias com **Cobrir / Recusar / Recuperado** • parcelas vencidas ainda não acionadas |
+| **Liberar vendas** | Pedidos em cheque/boleto travados até o shopping decidir: **Liberar** / **Recusar** (cancela) / liberar em lote • crédito usado de cada lojista • últimas decisões |
+| **Crédito e garantia** | Exposição a prazo, atraso, valor coberto • fila de garantias com **Cobrir / Recusar / Recuperado** • parcelas vencidas ainda não acionadas |
 | **Afiliados** | Ranking (lojistas indicados, vendas, comissão) • **copiar link de indicação** • cadastrar afiliado |
 | **Marketing** | Aprovar/recusar/encerrar anúncios • campanhas com banner (criar, pausar) • confirmar visitas |
 | **Comissões** | Fechamento por mês e por marca • **Exportar planilha** |
@@ -195,9 +196,10 @@ Marque ✅ ou ❌ em cada item. Se algo der errado, tire um print e me mande diz
 1. **Fornecedor → Venda no balcão.**
 2. Digite o CNPJ **91.000.000/0001-01** (Empório da Moda) e clique **Buscar**.
 3. Escolha um produto, cor/tamanho e quantidade 8 → **Adicionar item**.
-4. Forma **Boleto**, prazos **30/60**. → Aparece "Cheque/boleto: o shopping precisa aprovar" e "Dentro do limite pré-aprovado".
+4. Forma **Boleto**, prazos **30/60**. → Aparece "Cheque/boleto: a venda fica aguardando a liberação do shopping" e a opção "entregue no balcão" fica desligada.
 5. Confira **Data da venda** (hoje), deixe marcado **"Mercadoria entregue no balcão"** e, se quiser, escolha um **guia** que acompanhou o lojista (comissão presencial de 10%).
-6. **Registrar venda.** → Abre o pedido já **"Entregue"**, com etiqueta "Venda no balcão", **"Garantia: aguardando shopping"**, parcelas e a comissão do guia no resumo.
+6. **Registrar venda.** → Abre o pedido **"Aguardando liberação do shopping"**, sem botão de confirmar (só recusar). Faça o **Teste G, passo 5** e volte: o pedido aparece **Confirmado**, com parcelas — agora é só marcar a entrega.
+   (Com Pix ou cartão a venda é registrada como **Entregue** na hora.)
 7. Teste também um **CNPJ novo** qualquer (14 dígitos). → O app oferece o **pré-cadastro**.
 
 ### Teste E — Cadastro de produto (Fornecedor) • 5 min
@@ -216,8 +218,8 @@ Marque ✅ ou ❌ em cada item. Se algo der errado, tire um print e me mande diz
 2. **Marketing → Anúncios:** aprove o anúncio que você pediu no Teste F.
 3. Volte ao **Lojista → Início**. → O produto aparece em **"Em destaque"** com o selo Patrocinado.
 4. **Lojistas → Em análise:** escolha **Nova Era Modas** → **Gerir** → situação **Aprovado**, limite **R$ 10.000** → Salvar.
-5. **Crédito e garantia → Vendas aguardando aprovação:** aprove a venda de boleto do Teste D (e recuse outra). → No pedido do fornecedor a etiqueta vira "Com garantia do shopping" (ou "Sem garantia").
-   Teste também **"Aprovar todas que estão dentro do limite e sem atraso"**.
+5. **Liberar vendas:** clique **Liberar** na venda de boleto do Teste D e **Recusar** em outra. → A liberada destrava no quadro do fornecedor; a recusada vira **Cancelado** e o lojista vê o motivo.
+   Teste também **"Liberar todas dentro do limite e sem atraso"**.
 6. **Crédito e garantia → Acionamentos:** clique **Cobrir** em um dos 2 "Em análise". → Situação muda para "Coberta".
 7. **Fornecedores:** mude a comissão de uma marca para **2,5%**. → Vale para os **próximos** pedidos.
 8. **Afiliados:** **Copiar link** de um afiliado e cadastre um afiliado novo.

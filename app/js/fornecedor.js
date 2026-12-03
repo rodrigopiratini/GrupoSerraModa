@@ -70,6 +70,8 @@ SM.proximosPassos = {
   em_separacao: ['enviado', 'cancelado'],
   enviado: ['entregue'],
 };
+// Pedido em cheque/boleto aguardando o shopping: só pode ser cancelado
+SM.passosDo = (p) => (p.garantia_status === 'pendente' ? ['cancelado'] : SM.proximosPassos[p.status] || []);
 
 // Data e hora de agora no formato do campo "datetime-local"
 SM.agoraLocal = () => {
@@ -132,14 +134,13 @@ SM.rota('f/pedidos', async (tela, _p, busca) => {
   if (/^\d+$/.test(q)) c = c.eq('numero', Number(q));
   const pedidos = (await SM.q(c)).map((p) => ({ ...p, lojista_nome: p.lojistas?.nome_fantasia }));
   const porId = Object.fromEntries(pedidos.map((p) => [p.id, p]));
-  const mini = (p) => `<div class="pedido-mini" draggable="${SM.proximosPassos[p.status] ? 'true' : 'false'}" data-id="${p.id}">
+  const mini = (p) => `<div class="pedido-mini" draggable="${SM.passosDo(p).length ? 'true' : 'false'}" data-id="${p.id}">
       <a href="#/f/pedido/${p.id}" draggable="false"><b>${SM.esc(p.lojista_nome)}</b></a>
       <span class="pequeno suave">nº ${p.numero} • ${SM.esc(p.lojistas?.cidade || '')}/${p.lojistas?.uf || ''}</span>
       <div class="linha-flex"><span class="pequeno">${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}</span><b>${SM.reais(p.total)}</b></div>
       <div class="linha-flex"><span class="pequeno suave">${SM.dataHora(p.criado_em)}</span>
         ${p.origem === 'presencial' ? '<span class="etiqueta">balcão</span>' : '<span class="etiqueta info">app</span>'}</div>
-      ${p.garantia_status === 'pendente' ? '<span class="etiqueta alerta">garantia: aguardando shopping</span>'
-        : p.garantia_status === 'recusada' ? '<span class="etiqueta erro">sem garantia</span>' : ''}</div>`;
+      ${p.garantia_status === 'pendente' ? '<span class="etiqueta alerta">🔒 aguardando liberação do shopping</span>' : ''}</div>`;
 
   tela.innerHTML = `${SM.cabecalho('Pedidos', 'Arraste o cartão para a próxima etapa. Clique no nome do cliente para ver o pedido completo.',
       `<form id="busca-pedido" class="linha-flex"><input class="entrada" name="q" placeholder="Nº do pedido" value="${SM.esc(q)}" style="width:150px"></form>`)}
@@ -160,7 +161,7 @@ SM.rota('f/pedidos', async (tela, _p, busca) => {
       ev.dataTransfer.effectAllowed = 'move';
       ev.dataTransfer.setData('text/plain', card.dataset.id);
       card.classList.add('arrastando');
-      const ok = SM.proximosPassos[arrastando.status] || [];
+      const ok = SM.passosDo(arrastando);
       SM.$$('[data-coluna]', tela).forEach((col) => col.classList.toggle('pode-soltar', ok.includes(col.dataset.coluna)));
       tela.classList.add('modo-arrastar');
     });
@@ -180,7 +181,10 @@ SM.rota('f/pedidos', async (tela, _p, busca) => {
       col.classList.remove('sobre');
       const p = arrastando; arrastando = null;
       if (!p || col.dataset.coluna === p.status) return;
-      if (!(SM.proximosPassos[p.status] || []).includes(col.dataset.coluna)) {
+      if (p.garantia_status === 'pendente' && col.dataset.coluna !== 'cancelado') {
+        return SM.aviso('Pedido em cheque/boleto: aguarde a liberação do shopping para movimentar.', 'alerta');
+      }
+      if (!SM.passosDo(p).includes(col.dataset.coluna)) {
         return SM.aviso('Esse movimento não é permitido para este pedido.', 'erro');
       }
       if (await SM.moverPedido(p, col.dataset.coluna)) SM.mostrarTela();
@@ -231,10 +235,11 @@ SM.rota('f/pedido', async (tela, id) => {
             <span class="etiqueta ${credito.pendencia ? 'erro' : 'ok'}">${credito.pendencia ? 'Possui título em atraso' : 'Sem pendências'}</span>
             <span class="etiqueta">Crédito disponível ${SM.reais(credito.disponivel)}</span></div>
         </section>
-        ${p.garantia_status === 'pendente' ? `<div class="faixa alerta mt mb" style="border-radius:10px">Venda em ${SM.esc(SM.nomes.forma[p.forma_pagamento] || p.forma_pagamento)}:
-            o shopping ainda vai aprovar. Só depois de aprovada ela tem a garantia do shopping em caso de inadimplência.</div>`
-          : p.garantia_status === 'recusada' ? `<div class="faixa erro mt mb" style="border-radius:10px">O shopping não aprovou a garantia desta venda${p.garantia_observacao ? ` (${SM.esc(p.garantia_observacao)})` : ''}.
-            Se o lojista não pagar, não haverá cobertura do shopping.</div>` : ''}
+        ${p.garantia_status === 'pendente' && p.status !== 'cancelado' ? `<div class="faixa alerta mt mb" style="border-radius:10px">🔒 Pedido em ${SM.esc(SM.nomes.forma[p.forma_pagamento] || p.forma_pagamento)}:
+            <b>aguardando a liberação do shopping</b>. Não separe nem entregue a mercadoria ainda — assim que o shopping liberar,
+            o pedido é destravado aqui e passa a ter a garantia do shopping.</div>`
+          : p.garantia_status === 'recusada' ? `<div class="faixa erro mt mb" style="border-radius:10px">O shopping não liberou este pagamento em ${SM.esc(SM.nomes.forma[p.forma_pagamento] || p.forma_pagamento)}
+            e o pedido foi cancelado${p.garantia_observacao ? ` (${SM.esc(p.garantia_observacao)})` : ''}.</div>` : ''}
         <section class="cartao"><h2>Itens • ${pecas} peças</h2>
           <div class="rolagem"><table class="tabela">
             <thead><tr><th>Produto</th><th>Cor / Tam.</th><th class="num">Qtd</th><th class="num">Preço</th><th class="num">Total</th></tr></thead>
@@ -264,7 +269,9 @@ SM.rota('f/pedido', async (tela, id) => {
         <p class="pequeno suave">${SM.esc(SM.textoCondicao(p.forma_pagamento, p.prazos))}<br>
           Comissão do shopping: ${Number(p.comissao_shopping_pct)}% (${SM.reais(p.total * p.comissao_shopping_pct / 100)})
           ${Number(p.comissao_afiliado_pct) ? `<br>Afiliado: ${Number(p.comissao_afiliado_pct)}% (${SM.reais(p.total * p.comissao_afiliado_pct / 100)})` : ''}</p>
-        <div id="acoes">${acoes[p.status] || ''}</div>
+        <div id="acoes">${p.garantia_status === 'pendente' && p.status === 'novo'
+          ? `<p class="pequeno suave">Aguardando o shopping liberar o ${SM.esc(SM.nomes.forma[p.forma_pagamento] || '')}.</p>${botao('cancelado', 'Recusar pedido', 'perigo')}`
+          : acoes[p.status] || ''}</div>
       </aside>
     </div>`;
 
