@@ -60,7 +60,7 @@ SM.rota('pedido', async (tela, id) => {
     <a class="voltar" href="#/pedidos">‹ Meus pedidos</a>
     <div class="titulo-tela mt"><h1>Pedido nº ${p.numero}</h1>${SM.etiqueta('status', p.status)}
       ${p.garantia_status === 'pendente' && p.status === 'novo' ? '<span class="etiqueta alerta">Aguardando liberação do shopping</span>' : ''}</div>
-    ${p.garantia_status === 'pendente' && p.status === 'novo' ? `<div class="faixa mt" style="border-radius:10px">Compras em cheque ou boleto passam pela
+    ${p.garantia_status === 'pendente' && p.status === 'novo' ? `<div class="faixa mt" style="border-radius:10px">Compras em cheque (ou em boleto acima do seu limite pré-aprovado) passam pela
       liberação do shopping antes de seguir para a marca. Você recebe a confirmação aqui.</div>` : ''}
 
     ${p.status !== 'cancelado' ? `<div class="passos">${SM.passosPedido.map((_, i) =>

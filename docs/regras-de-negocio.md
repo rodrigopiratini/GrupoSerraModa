@@ -24,17 +24,21 @@
 1. O shopping **garante** as vendas **registradas** no sistema. Venda não registrada perde a garantia.
 2. Toda venda feita pela plataforma já nasce registrada.
 3. A venda feita no balcão é registrada pelo fornecedor como **venda presencial**.
-4. **Pedido em cheque ou boleto precisa ser LIBERADO pelo shopping antes de o fornecedor fazer qualquer coisa**
-   (pelo app ou no balcão). O limite de cada lojista é o valor **pré-aprovado**; mesmo dentro dele, cada
-   pedido em cheque/boleto entra em **Shopping → Liberar vendas**. Fluxo:
-   1. Lojista compra no app (ou o fornecedor registra no balcão) em cheque/boleto.
+4. **Liberação pelo shopping (regra atual):**
+   - **Cheque:** todo pedido passa pela liberação do shopping antes de o fornecedor fazer qualquer coisa.
+   - **Boleto:** é liberado **na hora, com garantia**, se couber no limite **pré-aprovado** do lojista
+     (e ele não tiver atraso nem compras a prazo suspensas). Acima do limite, passa pela liberação.
+   - Cada **forma de pagamento** tem a sua regra, definida pelo shopping em **Shopping → Pagamentos**:
+     "sempre passa pelo shopping", "só acima do limite" ou "sem garantia".
+   Quando o pedido precisa de liberação, ele entra em **Shopping → Liberar vendas**. Fluxo:
+   1. Lojista compra no app (ou o fornecedor registra no balcão) em cheque, ou em boleto acima do limite.
    2. O pedido fica **travado** para o fornecedor ("aguardando liberação do shopping"): não dá para confirmar,
       separar, enviar nem entregar — só recusar/cancelar.
    3. O shopping **libera** → o pedido é destravado e tem **garantia**. Venda de balcão liberada já vira
       "confirmada", com parcelas contadas do dia da venda; o fornecedor só marca a entrega.
    4. O shopping **recusa** → o pedido é **cancelado** (estoque e cashback voltam) e o lojista vê o motivo
-      para refazer com Pix ou cartão.
-   Pix, cartão e dinheiro não passam por liberação.
+      para refazer com outra forma.
+   Pix, cartão, dinheiro e as formas sem garantia não passam por liberação.
 5. Título vencido e não pago → o fornecedor registra a **inadimplência** → o shopping
    analisa e **cobre**, **recusa** ou marca como **recuperada**.
 6. Lojista com título inadimplente (ou coberto pelo shopping e ainda não pago)
@@ -45,9 +49,11 @@
 1. Como o shopping assume o risco, é o shopping que define o **limite de crédito** de cada lojista.
 2. Lojista novo começa com limite **zero**: só compra à vista até o shopping liberar.
 3. O limite usado soma os títulos a prazo em aberto e os pedidos a prazo ainda não confirmados.
-4. Compra online a prazo acima do limite é **bloqueada**.
+4. Compra online a prazo acima do limite é **bloqueada**, exceto nas formas que passam pela liberação
+   do shopping (ex.: boleto e cheque): aí o pedido vai para "Liberar vendas".
 5. Venda presencial a prazo acima do limite **não é bloqueada**, mas fica **marcada**
    ("excede crédito") para o shopping avaliar a garantia.
+6. O shopping pode **suspender as compras a prazo** de um lojista (ficha do lojista → Crédito e regras).
 
 ## 5. Venda e pedido
 
@@ -56,7 +62,9 @@
 3. **Pedido mínimo** opcional por fornecedor (em R$ e/ou em peças).
 4. Um carrinho pode ter vários fornecedores. Ao finalizar, vira **um pedido por fornecedor**.
 5. Cada fornecedor define as **formas e prazos** que aceita, para todos ou para um lojista
-   específico (pix, cartão, boleto, cheque, depósito, dinheiro, outro; prazos como `30/60/90`).
+   específico (prazos como `30/60/90`). As formas vêm de um **cadastro aberto**: o shopping cria qualquer
+   forma (com a regra dela) e o fornecedor pode criar formas próprias da marca — sem garantia do shopping —
+   direto no seletor ("＋ Nova forma de pagamento…"), sem sair da tela de venda, do pedido ou da parcela.
 6. O lojista escolhe a forma de pagamento **de cada fornecedor** no fechamento.
    No futuro, o que for Pix/cartão poderá ser pago numa única vez, com divisão automática.
 7. Caminho do pedido: **novo → confirmado → em separação → enviado → entregue**.
@@ -73,6 +81,15 @@
    Quando o lojista entrar no app com o mesmo CNPJ, ele assume esse cadastro.
 3. Fornecedores e afiliados são cadastrados pelo shopping.
 4. O dono do fornecedor/lojista pode dar acesso à própria equipe.
+5. **Tudo o que se configura fica dentro do cadastro:**
+   - **Ficha do lojista** (Shopping → Lojistas → clique na loja): dados cadastrais, indicação, situação
+     (em análise / aprovado / bloqueado / recusado) com motivo, limite pré-aprovado, suspender compras a
+     prazo, observação interna e as condições especiais que cada marca dá a ele.
+   - **Ficha da marca** (Shopping → Fornecedores → clique na marca): situação, plano, comissão, cashback,
+     pedido mínimo, condições de pagamento, formas próprias e dados cadastrais.
+   - **Configurações do cliente** (Fornecedor → Clientes → cliente → Configurações): desconto especial
+     (aplicado sozinho nos pedidos pelo app), cashback próprio do cliente, "só à vista", bloqueio do
+     cliente, observação e condições de pagamento exclusivas.
 
 ## 7. Decisões em aberto
 

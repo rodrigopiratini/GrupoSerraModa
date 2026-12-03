@@ -85,7 +85,7 @@ SM.rota('inicio', async (tela) => {
     ${promos.length ? `<div class="carrossel" id="carrossel">
       ${promos.map((p, i) => `<a class="${i ? '' : 'ativo'}" href="${p.fornecedor_id ? `#/fornecedor/${p.fornecedor_id}` : `#/catalogo?promo=${p.id}`}">
         ${p.banner_url ? `<img src="${SM.esc(SM.urlFoto(p.banner_url))}" alt="${SM.esc(p.titulo)}">`
-          : `<div class="promo" style="height:100%"><h3>${SM.esc(p.titulo)}</h3></div>`}</a>`).join('')}
+          : `<div class="promo promo-luxo" style="height:100%"><small>Campanha</small><h3>${SM.esc(p.titulo)}</h3><span>Ver ofertas →</span></div>`}</a>`).join('')}
       <div class="pontos">${promos.map((_, i) => `<button data-i="${i}" class="${i ? '' : 'ativo'}" aria-label="Banner ${i + 1}"></button>`).join('')}</div>
     </div>` : ''}
 

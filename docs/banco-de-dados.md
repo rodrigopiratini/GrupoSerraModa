@@ -35,7 +35,9 @@ Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
 ### Compra
 | Tabela | Guarda |
 |---|---|
+| `formas_pagamento` | Cadastro aberto de formas (Pix, Boleto, Cheque… e qualquer nova). Regra de cada uma: `aprovacao` (nunca / acima_limite / sempre) e `garantia`. Forma com `fornecedor_id` é própria daquela marca |
 | `condicoes_pagamento` | Formas e prazos que cada fornecedor aceita (para todos ou para um lojista) |
+| `cliente_condicoes` | Configurações da marca para cada cliente: desconto especial, cashback próprio, só à vista, bloqueio, observação |
 | `carrinho_itens` | O carrinho do lojista (fica salvo entre celular e computador) |
 | `favoritos` | Produtos favoritos do lojista |
 | `pedido_grupos` | Junta os pedidos que saíram do mesmo carrinho |
@@ -76,6 +78,9 @@ Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
 | `decidir_garantia_venda(pedido, decisao, obs)` | Admin | Libera (com garantia) ou recusa (cancela) um pedido em cheque/boleto. Antes disso o pedido fica travado para o fornecedor |
 | `decidir_inadimplencia(id, decisao, valor, obs)` | Admin | Cobre, recusa ou marca como recuperada |
 | `vincular_membro(email, fornecedor, lojista, papel)` | Admin / dono | Dá acesso a uma pessoa |
+| `salvar_forma_pagamento(dados)` | Admin / fornecedor | Cria ou altera uma forma de pagamento (a marca cria só formas próprias, sem garantia) |
+| `garantia_necessaria(lojista, forma, prazos, total, pedido)` | Interno | Diz se a venda é "não se aplica", "aprovada" (garantida na hora) ou "pendente" (vai para Liberar vendas) |
+| `forma_disponivel(forma, fornecedor)` | Interno | Confere se a forma pode ser usada por aquela marca |
 
 ## Quem vê o quê (resumo)
 - **Lojista:** só o próprio cadastro, carrinho, pedidos e títulos.

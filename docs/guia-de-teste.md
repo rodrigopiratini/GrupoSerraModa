@@ -200,7 +200,10 @@ Marque ✅ ou ❌ em cada item. Se algo der errado, tire um print e me mande diz
 1. **Fornecedor → Venda no balcão.**
 2. Digite o CNPJ **91.000.000/0001-01** (Empório da Moda) e clique **Buscar**.
 3. Escolha um produto, cor/tamanho e quantidade 8 → **Adicionar item**.
-4. Forma **Boleto**, prazos **30/60**. → Aparece "Cheque/boleto: a venda fica aguardando a liberação do shopping" e a opção "entregue no balcão" fica desligada.
+4. Forma **Cheque**, prazos **30/60**. → Aparece "Cheque: a venda fica aguardando a liberação do shopping" e a opção "entregue no balcão" fica desligada.
+   Troque para **Boleto** → como cabe no limite, aparece "Boleto dentro do limite: liberado na hora, com garantia do shopping".
+   No seletor de forma escolha **"＋ Nova forma de pagamento…"**, crie "Duplicata" → ela já fica selecionada, sem sair da tela.
+   Volte para **Cheque** para seguir o teste.
 5. Confira **Data da venda** (hoje), deixe marcado **"Mercadoria entregue no balcão"** e, se quiser, escolha um **guia** que acompanhou o lojista (comissão presencial de 10%).
 6. **Registrar venda.** → Abre o pedido **"Aguardando liberação do shopping"**, sem botão de confirmar (só recusar). Faça o **Teste G, passo 5** e volte: o pedido aparece **Confirmado**, com parcelas — agora é só marcar a entrega.
    (Com Pix ou cartão a venda é registrada como **Entregue** na hora.)
@@ -221,11 +224,14 @@ Marque ✅ ou ❌ em cada item. Se algo der errado, tire um print e me mande diz
 1. Troque para **Shopping**. Leia o painel e o gráfico **App × Presencial**.
 2. **Marketing → Anúncios:** aprove o anúncio que você pediu no Teste F.
 3. Volte ao **Lojista → Início**. → O produto aparece em **"Em destaque"** com o selo Patrocinado.
-4. **Lojistas → Em análise:** escolha **Nova Era Modas** → **Gerir** → situação **Aprovado**, limite **R$ 10.000** → Salvar.
-5. **Liberar vendas:** clique **Liberar** na venda de boleto do Teste D e **Recusar** em outra. → A liberada destrava no quadro do fornecedor; a recusada vira **Cancelado** e o lojista vê o motivo.
+4. **Lojistas → Em análise:** clique em **Nova Era Modas** → aba **Crédito e regras** → situação **Aprovado**, limite **R$ 10.000** → Salvar regras.
+   Veja também as abas **Visão geral** e **Dados cadastrais**.
+5. **Liberar vendas:** clique **Liberar** na venda em cheque do Teste D e **Recusar** em outra. → A liberada destrava no quadro do fornecedor; a recusada vira **Cancelado** e o lojista vê o motivo.
    Teste também **"Liberar todas dentro do limite e sem atraso"**.
 6. **Crédito e garantia → Acionamentos:** clique **Cobrir** em um dos 2 "Em análise". → Situação muda para "Coberta".
-7. **Fornecedores:** mude a comissão de uma marca para **2,5%**. → Vale para os **próximos** pedidos.
+7. **Fornecedores:** clique numa marca → aba **Comercial** → comissão **2,5%** → Salvar. → Vale para os **próximos** pedidos.
+   **Pagamentos:** clique **＋ Nova forma**, crie "Cartão BNDES" com garantia e "Só acima do limite".
+   **Fornecedor → Clientes → (cliente) → Configurações:** desconto especial **5%** → Salvar. No app do lojista, o carrinho dessa marca mostra o desconto.
 8. **Afiliados:** **Copiar link** de um afiliado e cadastre um afiliado novo.
 9. **Comissões:** escolha o mês e **Exportar planilha**. → Baixa um arquivo que abre no Excel.
 10. **Painel → Simulador do modelo:** mude a comissão para 4% e as marcas Premium para 50. → Os resultados se atualizam na hora.

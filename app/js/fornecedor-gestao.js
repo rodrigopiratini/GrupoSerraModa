@@ -18,7 +18,7 @@ SM.rota('f/vender', async (tela) => {
   const linhas = [];
   let cliente = null, credito = null;
 
-  tela.innerHTML = `${SM.cabecalho('Venda no balcão', 'Registre a venda feita na loja física. Em cheque ou boleto, a venda só segue depois que o shopping liberar — e aí fica com a garantia em caso de inadimplência.')}
+  tela.innerHTML = `${SM.cabecalho('Venda no balcão', 'Registre a venda feita na loja física. Cheque passa pela liberação do shopping; boleto só se passar do limite pré-aprovado do cliente.')}
     <div class="pdv">
       <div>
         <section class="cartao"><h2>1. Cliente</h2>
@@ -40,7 +40,7 @@ SM.rota('f/vender', async (tela) => {
       </div>
       <aside class="cartao resumo">
         <h2>3. Pagamento</h2>
-        <div class="campo"><label>Forma</label><select id="forma">${Object.entries(SM.nomes.forma).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+        <div class="campo"><label>Forma</label>${SM.selectForma('forma', 'pix', f.id, 'id="forma"')}</div>
         <div class="campo"><label>Prazos (dias)</label><input id="prazos" value="0" placeholder="0 = à vista • 30/60/90"></div>
         <div class="linha-total forte"><span>Total</span><span id="total">R$ 0,00</span></div>
         <div id="alerta-credito" class="pequeno"></div>
@@ -65,11 +65,19 @@ SM.rota('f/vender', async (tela) => {
       <td><button class="link" data-rm="${i}">remover</button></td></tr>`).join('')}</tbody></table>` : '<p class="suave pequeno">Nenhum item ainda.</p>';
     SM.$$('[data-rm]', tela).forEach((b) => b.addEventListener('click', () => { linhas.splice(Number(b.dataset.rm), 1); atualizarResumo(); }));
     const aPrazo = SM.ehAPrazo(SM.$('#prazos').value);
-    const precisaAprovar = ['cheque', 'boleto'].includes(SM.$('#forma').value);
+    const fp = SM.formaInfo(SM.$('#forma').value);
+    const foraDoLimite = !credito || credito.pendencia || cliente?.situacao !== 'aprovado' || credito.bloqueio_prazo
+      || (aPrazo && Number(credito.disponivel) < total);
+    const precisaAprovar = fp.garantia && (fp.aprovacao === 'sempre' || (fp.aprovacao === 'acima_limite' && foraDoLimite));
     const el = SM.$('#alerta-credito');
+    const cc = cliente?.config || {};
     SM.$('#entregue').disabled = precisaAprovar;
     if (precisaAprovar) SM.$('#entregue').checked = false;
-    el.innerHTML = (precisaAprovar ? '<span class="etiqueta alerta">🔒 Cheque/boleto: a venda fica aguardando a liberação do shopping. Entregue a mercadoria só depois de liberada.</span><br>' : '')
+    el.innerHTML = (cc.bloqueado ? '<span class="etiqueta erro">Cliente bloqueado nas suas configurações</span><br>' : '')
+      + (cc.so_a_vista && aPrazo ? '<span class="etiqueta erro">Cliente configurado para comprar só à vista</span><br>' : '')
+      + (Number(cc.desconto_pct) > 0 ? `<span class="etiqueta ok">Desconto especial deste cliente: ${Number(cc.desconto_pct)}% (aplique no preço)</span><br>` : '')
+      + (precisaAprovar ? `<span class="etiqueta alerta">🔒 ${SM.esc(fp.nome)}: a venda fica aguardando a liberação do shopping. Entregue a mercadoria só depois de liberada.</span><br>`
+        : fp.garantia && fp.aprovacao === 'acima_limite' ? `<span class="etiqueta ok">${SM.esc(fp.nome)} dentro do limite: liberado na hora, com garantia do shopping</span><br>` : '')
       + (!credito || !aPrazo ? '' : credito.pendencia
       ? '<span class="etiqueta erro">Cliente com título em atraso — venda a prazo fica marcada para o shopping avaliar a garantia</span>'
       : Number(credito.disponivel) < total ? `<span class="etiqueta alerta">Acima do crédito disponível (${SM.reais(credito.disponivel)}) — fica marcada para avaliação</span>`
@@ -112,6 +120,7 @@ SM.rota('f/vender', async (tela) => {
         cliente = { id: novoId, nome_fantasia: nome || cnpj, situacao: 'pendente' };
       }
       credito = await SM.q(SM.db.rpc('resumo_credito', { p_lojista: cliente.id }));
+      cliente.config = await SM.q(SM.db.from('cliente_condicoes').select('*').eq('fornecedor_id', f.id).eq('lojista_id', cliente.id).maybeSingle()).catch(() => null);
       mostrarCliente(); atualizarResumo();
     } catch (e) { SM.erro(e); }
   });
@@ -123,7 +132,7 @@ SM.rota('f/vender', async (tela) => {
       const id = await SM.q(SM.db.rpc('registrar_venda_presencial', { p_fornecedor: f.id, p_lojista: cliente.id,
         p_itens: linhas.map(({ rotulo, ...l }) => l), p_forma: SM.$('#forma').value, p_prazos: SM.$('#prazos').value, p_observacao: SM.$('#obs').value || null,
         p_entregue: SM.$('#entregue').checked, p_data: SM.$('#data-venda').value || null, p_afiliado: SM.$('#guia').value || null }));
-      const aprovar = ['cheque', 'boleto'].includes(SM.$('#forma').value);
+      const aprovar = (await SM.q(SM.db.from('pedidos').select('garantia_status').eq('id', id).single())).garantia_status === 'pendente';
       SM.aviso(aprovar ? 'Venda registrada! Agora aguarde a liberação do shopping antes de entregar a mercadoria.'
         : SM.$('#entregue').checked ? 'Venda registrada como entregue!' : 'Venda registrada! Agora é só despachar.', 'ok');
       SM.ir(`#/f/pedido/${id}`);
@@ -416,7 +425,7 @@ SM.rota('f/loja', async (tela) => {
              <a class="botao pequeno" target="_blank" rel="noopener" href="${SM.linkWhats('54999999999', `Olá! Quero conhecer o plano Premium para a ${f.nome_fantasia}.`)}">Quero ser Premium</a>`}
       </div>
       <div class="cartao c12"><h2>Formas de pagamento que você aceita</h2>
-        <p class="pequeno suave" style="margin-top:0">Condições "para todos" aparecem a qualquer lojista; condições especiais só para o cliente escolhido. Compras a prazo respeitam o limite pré-aprovado pelo shopping, e cada pedido em cheque ou boleto só é liberado para você depois da aprovação do shopping (e aí tem garantia).</p>
+        <p class="pequeno suave" style="margin-top:0">Condições "para todos" aparecem a qualquer lojista; condições especiais só para o cliente escolhido. Compras a prazo respeitam o limite pré-aprovado pelo shopping. Cheque sempre passa pela liberação do shopping; boleto só quando passa do limite do cliente. Precisa de uma forma que não está na lista? Escolha “＋ Nova forma de pagamento…”. Condições e descontos por cliente ficam em Clientes › (cliente) › Configurações.</p>
         <table class="tabela"><thead><tr><th>Forma</th><th>Prazos</th><th>Para quem</th><th>Descrição</th><th>Situação</th><th></th></tr></thead><tbody>
           ${conds.map((c) => `<tr><td>${SM.esc(SM.nomes.forma[c.forma])}</td><td>${SM.esc(SM.textoCondicao(c.forma, c.prazos))}</td>
             <td>${c.lojista_id ? `<span class="etiqueta ok">${SM.esc(c.lojistas?.nome_fantasia || 'cliente')}</span>` : 'Todos'}</td>
@@ -424,7 +433,7 @@ SM.rota('f/loja', async (tela) => {
             <td class="direita"><button class="botao secundario pequeno" data-cond="${c.id}" data-ativo="${c.ativo}">${c.ativo ? 'Pausar' : 'Ativar'}</button></td></tr>`).join('')}
         </tbody></table>
         <form id="f-cond" class="linha-flex mt">
-          <select class="entrada" name="forma" style="width:auto">${Object.entries(SM.nomes.forma).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+          ${SM.selectForma('forma', 'pix', f.id, 'class="entrada" style="width:auto"')}
           <input class="entrada" name="prazos" value="30/60/90" style="width:140px" title="Dias separados por barra; 0 = à vista">
           <input class="entrada" name="descricao" placeholder="Descrição (opcional)" style="flex:1;min-width:200px">
           <input class="entrada" name="cnpj" placeholder="CNPJ (só p/ condição especial)" style="width:220px">

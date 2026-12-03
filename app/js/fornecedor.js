@@ -71,7 +71,7 @@ SM.proximosPassos = {
   em_separacao: ['enviado', 'cancelado'],
   enviado: ['entregue'],
 };
-// Pedido em cheque/boleto aguardando o shopping: só pode ser cancelado
+// Pedido aguardando o shopping: só pode ser cancelado
 SM.passosDo = (p) => (p.garantia_status === 'pendente' ? ['cancelado'] : SM.proximosPassos[p.status] || []);
 
 // Data e hora de agora no formato do campo "datetime-local"
@@ -183,7 +183,7 @@ SM.rota('f/pedidos', async (tela, _p, busca) => {
       const p = arrastando; arrastando = null;
       if (!p || col.dataset.coluna === p.status) return;
       if (p.garantia_status === 'pendente' && col.dataset.coluna !== 'cancelado') {
-        return SM.aviso('Pedido em cheque/boleto: aguarde a liberação do shopping para movimentar.', 'alerta');
+        return SM.aviso('Este pedido aguarda a liberação do shopping para ser movimentado.', 'alerta');
       }
       if (!SM.passosDo(p).includes(col.dataset.coluna)) {
         return SM.aviso('Esse movimento não é permitido para este pedido.', 'erro');

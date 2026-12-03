@@ -105,7 +105,7 @@ SM.etiqueta = (tipo, valor) => {
   return `<span class="etiqueta ${cor}">${SM.esc(texto)}</span>`;
 };
 
-// Garantia do shopping na venda (cheque/boleto precisam de aprovação)
+// Garantia do shopping na venda (cheque sempre; boleto acima do limite)
 SM.nomes.garantia = {
   pendente: ['Aguardando liberação do shopping', 'alerta'],
   aprovada: ['Com garantia do shopping', 'ok'],
@@ -221,6 +221,7 @@ SM.icones = {
   fornecedores: 'M2 20h20M4 20V9l5-3v4l5-3v4l5-3v12', garantia: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4',
   afiliados: 'M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M23 11h-6',
   aprovacoes: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9',
+  formas: 'M2 7h20v12H2zM2 11h20M6 15h4M16 3l3 4M8 3 5 7',
   comissoes: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
 };
 SM.svgIcone = (nome) => `<svg viewBox="0 0 24 24"><path d="${SM.icones[nome] || SM.icones.inicio}"/></svg>`;
@@ -233,7 +234,7 @@ SM.portais = {
            ['clientes', 'Clientes'], ['financeiro', 'Financeiro'], ['marketing', 'Marketing'], ['loja', 'Minha loja']] },
   admin: { nome: 'Shopping', sub: 'Gestão do shopping', prefixo: 'a/', inicio: 'painel',
     menu: [['painel', 'Painel'], ['aprovacoes', 'Liberar vendas', 'Liberar'], ['lojistas', 'Lojistas'], ['fornecedores', 'Fornecedores', 'Marcas'], ['garantia', 'Crédito e garantia', 'Crédito'],
-           ['afiliados', 'Afiliados'], ['marketing', 'Marketing'], ['comissoes', 'Comissões']] },
+           ['formas', 'Pagamentos'], ['afiliados', 'Afiliados'], ['marketing', 'Marketing'], ['comissoes', 'Comissões']] },
 };
 
 // Quais portais esta pessoa pode usar

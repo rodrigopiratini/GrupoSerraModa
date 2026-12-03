@@ -225,8 +225,7 @@ SM.editarPedido = async (el, p, itensAtuais) => {
       : '<p class="pequeno suave">Os itens não podem mais ser alterados (pedido já enviado).</p>'}
     <h4 class="mt">Pagamento e valores</h4>
     <div class="grade-campos">
-      <div class="campo"><label>Forma de pagamento</label><select name="forma_pagamento">${Object.entries(SM.nomes.forma)
-        .map(([k, v]) => `<option value="${k}" ${k === p.forma_pagamento ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div class="campo"><label>Forma de pagamento</label>${SM.selectForma('forma_pagamento', p.forma_pagamento, p.fornecedor_id)}</div>
       <div class="campo"><label>Prazos (dias)</label><input name="prazos" value="${SM.esc(p.prazos)}" placeholder="0 = à vista • 30/60/90"></div>
       <div class="campo"><label>Frete (R$)</label>${SM.moeda.campo('ed-frete', p.frete)}</div>
       <div class="campo"><label>Desconto (R$)</label>${SM.moeda.campo('ed-desconto', p.desconto)}</div>
@@ -265,8 +264,11 @@ SM.editarPedido = async (el, p, itensAtuais) => {
     SM.$('#ed-total', f).textContent = SM.reais(total());
     const forma = f.forma_pagamento.value;
     const avisos = [];
-    if (['cheque', 'boleto'].includes(forma) && (forma !== p.forma_pagamento || total() > Number(p.total) + 0.001 || p.garantia_status !== 'aprovada'))
-      avisos.push('🔒 Cheque/boleto: ao salvar, o pedido vai (ou volta) para a liberação do shopping.');
+    const fp = SM.formaInfo(forma);
+    if (fp.garantia && fp.aprovacao === 'sempre' && (forma !== p.forma_pagamento || total() > Number(p.total) + 0.001 || p.garantia_status !== 'aprovada'))
+      avisos.push(`🔒 ${fp.nome}: ao salvar, o pedido vai (ou volta) para a liberação do shopping.`);
+    else if (fp.garantia && fp.aprovacao === 'acima_limite' && (forma !== p.forma_pagamento || total() > Number(p.total) + 0.001))
+      avisos.push(`${fp.nome}: se passar do limite pré-aprovado do cliente, vai para a liberação do shopping.`);
     if (p.status !== 'novo') avisos.push('As parcelas em aberto serão refeitas com os novos valores.');
     SM.$('#ed-aviso', f).innerHTML = avisos.map((a) => `<span class="etiqueta alerta">${a}</span>`).join(' ');
   };
@@ -431,7 +433,7 @@ SM.detalhes.titulo = async (id) => {
       <form class="cartao" id="f-ajuste"><h3>Ajustar parcela</h3>
         <div class="grade-campos"><div class="campo"><label>Vencimento</label><input type="date" name="venc" value="${t.vencimento}"></div>
         <div class="campo"><label>Valor (R$)</label>${SM.moeda.campo('aj-valor', t.valor)}</div>
-        <div class="campo inteiro"><label>Forma</label><select name="forma">${Object.entries(SM.nomes.forma).map(([k, v]) => `<option value="${k}" ${k === t.forma ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+        <div class="campo inteiro"><label>Forma</label>${SM.selectForma('forma', t.forma, t.fornecedor_id)}</div></div>
         <button class="botao secundario">Salvar ajuste</button></form>
     </div>` : ''}
     <div class="acoes-gaveta">

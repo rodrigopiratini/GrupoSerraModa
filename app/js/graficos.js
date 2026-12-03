@@ -8,11 +8,29 @@
    BLOCO 01 — CONFIGURAÇÃO E DICA FLUTUANTE (tooltip)
    ===================================================================== */
 SM.g = {
-  cor1: '#c2186f',
-  cor2: '#2f6fa8',
-  grade: '#ece4df',
-  texto: '#7a6d70',
+  cor1: '#d61a84',   // rosa da marca (série 1) — par validado para daltonismo
+  cor2: '#5a6fb0',   // azul-ardósia (série 2)
+  grade: '#efe9e5',
+  texto: '#8a7f82',
 };
+
+// Curva suave que não "passa do ponto" (monotônica) para as linhas
+SM.g.curva = (pts) => {
+  if (pts.length < 3) return pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const n = pts.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  let c = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = (pts[i + 1][0] - pts[i][0]) / 3;
+    c += ` C${(pts[i][0] + h).toFixed(1)},${(pts[i][1] + m[i] * h).toFixed(1)} ${(pts[i + 1][0] - h).toFixed(1)},${(pts[i + 1][1] - m[i + 1] * h).toFixed(1)} ${pts[i + 1][0].toFixed(1)},${pts[i + 1][1].toFixed(1)}`;
+  }
+  return c;
+};
+// Valor curto para o eixo (sem "R$ 0,00")
+SM.g.eixoCurto = (v) => { const n = Number(v); if (!n) return '0'; if (n >= 1e6) return (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi';
+  if (n >= 1e3) return (n / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' mil'; return n.toLocaleString('pt-BR', { maximumFractionDigits: 0 }); };
 
 SM.g.dica = (() => {
   const el = document.createElement('div');
@@ -45,23 +63,24 @@ SM.g.escala = (max) => {
    ===================================================================== */
 SM.g.area = (el, dados, { formato = SM.compacto, altura = 220, nome = '', aoClicar = null } = {}) => {
   if (!el || !dados.length) return;
-  const W = Math.max(320, el.clientWidth || 600), H = altura, m = { t: 12, r: 12, b: 26, l: 64 };
+  const W = Math.max(320, el.clientWidth || 600), H = altura, m = { t: 14, r: 14, b: 28, l: 52 };
+  if (formato === SM.compacto) formato = SM.g.eixoCurto;
   const [, ymax] = SM.g.escala(Math.max(...dados.map((d) => d.valor), 0));
   const x = (i) => m.l + (i * (W - m.l - m.r)) / Math.max(1, dados.length - 1);
   const y = (v) => H - m.b - (v / ymax) * (H - m.t - m.b);
-  const linha = dados.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.valor).toFixed(1)}`).join(' ');
+  const linha = SM.g.curva(dados.map((d, i) => [x(i), y(d.valor)]));
   const area = `${linha} L${x(dados.length - 1)},${H - m.b} L${x(0)},${H - m.b} Z`;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * ymax);
   const passoRotulo = dados.length > 8 ? 2 : 1;
   el.innerHTML = `<svg class="grafico" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${SM.esc(nome)}">
-    <defs><linearGradient id="ga-${el.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SM.g.cor1}" stop-opacity=".22"/>
+    <defs><linearGradient id="ga-${el.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SM.g.cor1}" stop-opacity=".26"/>
       <stop offset="1" stop-color="${SM.g.cor1}" stop-opacity="0"/></linearGradient></defs>
-    ${ticks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${SM.g.grade}"/>
-      <text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end" class="eixo">${formato(t)}</text>`).join('')}
+    ${ticks.map((t, n) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${SM.g.grade}" ${n ? 'stroke-dasharray="2 4"' : ''}/>
+      <text x="${m.l - 10}" y="${y(t) + 4}" text-anchor="end" class="eixo">${formato(t)}</text>`).join('')}
     ${dados.map((d, i) => (i % passoRotulo === 0 || i === dados.length - 1)
       ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" class="eixo">${SM.esc(d.rotulo)}</text>` : '').join('')}
     <path d="${area}" fill="url(#ga-${el.id})"/>
-    <path d="${linha}" fill="none" stroke="${SM.g.cor1}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${linha}" fill="none" stroke="${SM.g.cor1}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>
     <line class="mira" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="${SM.g.texto}" stroke-dasharray="3 3" opacity="0"/>
     <circle class="ponto" r="5" fill="${SM.g.cor1}" stroke="#fff" stroke-width="2" opacity="0"/>
     <circle cx="${x(dados.length - 1)}" cy="${y(dados[dados.length - 1].valor)}" r="4.5" fill="${SM.g.cor1}" stroke="#fff" stroke-width="2"/>
@@ -99,10 +118,13 @@ SM.g.area = (el, dados, { formato = SM.compacto, altura = 220, nome = '', aoClic
    ===================================================================== */
 SM.g.barras = (el, dados, { series = null, formato = SM.compacto, altura = 220 } = {}) => {
   if (!el || !dados.length) return;
-  const W = Math.max(320, el.clientWidth || 600), H = altura, m = { t: 12, r: 8, b: 26, l: 64 };
+  const W = Math.max(320, el.clientWidth || 600), H = altura, m = { t: 22, r: 8, b: 28, l: 52 };
+  const fmtDica = formato;
+  if (formato === SM.compacto) formato = SM.g.eixoCurto;
   const tot = (d) => (d.a || 0) + (d.b || 0);
   const [, ymax] = SM.g.escala(Math.max(...dados.map(tot), 0));
-  const banda = (W - m.l - m.r) / dados.length, larg = Math.max(6, Math.min(36, banda * 0.62));
+  const banda = (W - m.l - m.r) / dados.length, larg = Math.max(6, Math.min(30, banda * 0.5));
+  const iMax = dados.reduce((k, d, i) => (tot(d) > tot(dados[k]) ? i : k), 0);
   const y = (v) => H - m.b - (v / ymax) * (H - m.t - m.b);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * ymax);
   const passoRotulo = dados.length > 8 ? 2 : 1;
@@ -114,16 +136,17 @@ SM.g.barras = (el, dados, { series = null, formato = SM.compacto, altura = 220 }
   };
   el.innerHTML = `${series ? `<div class="legenda"><span><i style="background:${SM.g.cor1}"></i>${series[0]}</span>
       <span><i style="background:${SM.g.cor2}"></i>${series[1]}</span></div>` : ''}
-    <svg class="grafico" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img">
-    ${ticks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${SM.g.grade}"/>
-      <text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end" class="eixo">${formato(t)}</text>`).join('')}
+    <svg class="grafico barras" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img">
+    ${ticks.map((t, n) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${SM.g.grade}" ${n ? 'stroke-dasharray="2 4"' : ''}/>
+      <text x="${m.l - 10}" y="${y(t) + 4}" text-anchor="end" class="eixo">${formato(t)}</text>`).join('')}
     ${dados.map((d, i) => {
       const xx = m.l + i * banda + (banda - larg) / 2;
       const ya = y(d.a || 0), yt = y(tot(d));
       return `<g class="barra" data-i="${i}">
         ${barra(xx, H - m.b, ya, SM.g.cor1, !d.b)}
         ${d.b ? barra(xx, ya - 2, yt, SM.g.cor2, true) : ''}
-        <rect x="${m.l + i * banda}" y="${m.t}" width="${banda}" height="${H - m.t - m.b}" fill="transparent"/>
+        <rect x="${m.l + i * banda}" y="0" width="${banda}" height="${H - m.b}" fill="transparent"/>
+        ${i === iMax && tot(d) > 0 ? `<text x="${xx + larg / 2}" y="${yt - 7}" text-anchor="middle" class="rotulo-valor">${SM.g.eixoCurto(tot(d))}</text>` : ''}
         ${(i % passoRotulo === 0 || i === dados.length - 1) ? `<text x="${xx + larg / 2}" y="${H - 6}" text-anchor="middle" class="eixo">${SM.esc(d.rotulo)}</text>` : ''}
       </g>`;
     }).join('')}
@@ -133,10 +156,10 @@ SM.g.barras = (el, dados, { series = null, formato = SM.compacto, altura = 220 }
       const d = dados[g.dataset.i];
       SM.g.dica.mostrar(`<b>${SM.esc(d.rotulo)}</b><br>${series
         ? `${series[0]}: ${SM.reais(d.a)}<br>${series[1]}: ${SM.reais(d.b || 0)}<br>Total: ${SM.reais(tot(d))}`
-        : formato === SM.compacto ? SM.reais(d.a) : formato(d.a)}`, ev.clientX, ev.clientY);
-      g.style.opacity = 0.85;
+        : fmtDica === SM.compacto ? SM.reais(d.a) : fmtDica(d.a)}`, ev.clientX, ev.clientY);
+      el.querySelector('svg').classList.add('focando'); g.classList.add('foco');
     });
-    g.addEventListener('pointerleave', () => { SM.g.dica.esconder(); g.style.opacity = 1; });
+    g.addEventListener('pointerleave', () => { SM.g.dica.esconder(); el.querySelector('svg').classList.remove('focando'); g.classList.remove('foco'); });
   });
 };
 

@@ -19,47 +19,40 @@ SM.rota('a/lojistas', async (tela, _p, busca) => {
   titulos.forEach((t) => { const i = info[t.lojista_id]; if (!i) return; if (t.a_prazo) i.usado += Number(t.valor);
     if (t.status !== 'aberto' || t.vencimento < hoje) i.atraso += Number(t.valor); });
   compras.forEach((p) => { const i = info[p.lojista_id]; if (!i) return; i.compras += Number(p.total); if (!i.ultima || p.criado_em > i.ultima) i.ultima = p.criado_em; });
-  const sit = { pendente: ['Em análise', 'alerta'], aprovado: ['Aprovado', 'ok'], bloqueado: ['Bloqueado', 'erro'], recusado: ['Recusado', 'erro'] };
+  const sit = SM.situacoesLojista;
   const lista = filtro === 'todos' ? lojistas : lojistas.filter((l) => l.situacao === filtro);
   const cont = (s) => lojistas.filter((l) => l.situacao === s).length;
+  const soma = (k) => lojistas.reduce((t, l) => t + Number(k(l) || 0), 0);
 
-  tela.innerHTML = `${SM.cabecalho('Lojistas', `${lojistas.length} cadastros • ${cont('aprovado')} aprovados`)}
+  tela.innerHTML = `${SM.cabecalho('Lojistas', 'Clique na loja para abrir a ficha: dados, crédito, regras e compras.',
+      '<input class="entrada busca-tabela" id="busca-loj" placeholder="Buscar loja, cidade ou CNPJ">')}
+    <div class="faixa-kpi">
+      <div><small>Cadastros</small><b>${lojistas.length}</b><span>${cont('aprovado')} aprovados</span></div>
+      <div><small>Em análise</small><b>${cont('pendente')}</b><span>aguardando você</span></div>
+      <div><small>Crédito concedido</small><b>${SM.compacto(soma((l) => l.limite_credito))}</b><span>${SM.compacto(soma((l) => info[l.id].usado))} em uso</span></div>
+      <div><small>Em atraso</small><b class="${soma((l) => info[l.id].atraso) ? 'texto-erro' : ''}">${SM.compacto(soma((l) => info[l.id].atraso))}</b><span>${lojistas.filter((l) => info[l.id].atraso).length} lojas</span></div>
+    </div>
     <div class="chips">${[['todos', 'Todos'], ['pendente', `Em análise • ${cont('pendente')}`], ['aprovado', 'Aprovados'], ['bloqueado', 'Bloqueados']]
       .map(([k, n]) => `<a class="chip ${k === filtro ? 'ativo' : ''}" href="#/a/lojistas?f=${k}">${n}</a>`).join('')}</div>
-    <div class="cartao rolagem"><table class="tabela">
-      <thead><tr><th>Loja</th><th>Cidade</th><th>Indicação</th><th class="num">Compras 12m</th><th>Crédito</th><th>Situação</th><th></th></tr></thead>
+    <div class="cartao tabela-premium rolagem"><table class="tabela clicavel" id="tab-loj">
+      <thead><tr><th>Loja</th><th>Cidade</th><th class="num">Compras 12m</th><th>Crédito</th><th>Situação</th><th></th></tr></thead>
       <tbody>${lista.map((l) => { const i = info[l.id]; const uso = Number(l.limite_credito) ? Math.min(100, (i.usado / l.limite_credito) * 100) : 0;
-        return `<tr><td><b>${SM.esc(l.nome_fantasia)}</b><br><span class="pequeno suave">CNPJ ${SM.esc(SM.mascaraCnpj(l.cnpj))} • desde ${SM.data(l.criado_em)}</span></td>
-        <td>${SM.esc(l.cidade || '')}/${l.uf || ''}</td><td class="pequeno">${SM.esc(l.afiliados?.nome || '—')}</td>
-        <td class="num">${SM.reais(i.compras)}${i.ultima ? `<br><span class="pequeno suave">última ${SM.data(i.ultima)}</span>` : ''}</td>
-        <td style="min-width:170px"><span class="pequeno">${SM.compacto(i.usado)} de ${SM.compacto(l.limite_credito)}</span>
-          <div class="trilho"><span style="width:${uso}%;${uso > 85 ? 'background:var(--erro)' : ''}"></span></div>
-          ${i.atraso ? `<span class="pequeno" style="color:var(--erro)">${SM.reais(i.atraso)} em atraso</span>` : ''}</td>
-        <td><span class="etiqueta ${sit[l.situacao][1]}">${sit[l.situacao][0]}</span></td>
-        <td class="direita"><button class="botao secundario pequeno" data-gerir="${l.id}">Gerir</button></td></tr>`; }).join('')}
-      </tbody></table></div>`;
+        return `<tr ${SM.ab('lojista', l.id)} data-busca="${SM.esc(`${l.nome_fantasia} ${l.razao_social || ''} ${l.cidade || ''} ${l.cnpj || ''}`.toLowerCase())}">
+        <td><div class="celula-nome"><span class="monograma">${SM.esc(SM.iniciais(l.nome_fantasia))}</span>
+          <div><b>${SM.esc(l.nome_fantasia)}</b><span class="sub">${SM.esc(SM.mascaraCnpj(l.cnpj || ''))}${l.afiliados?.nome ? ` · via ${SM.esc(l.afiliados.nome)}` : ''}</span></div></div></td>
+        <td>${SM.esc(l.cidade || '—')}${l.uf ? `<span class="sub">${l.uf}</span>` : ''}</td>
+        <td class="num"><b>${SM.reais(i.compras)}</b>${i.ultima ? `<span class="sub">última ${SM.data(i.ultima)}</span>` : '<span class="sub">sem compras</span>'}</td>
+        <td style="min-width:190px"><div class="credito-linha"><span>${SM.compacto(i.usado)}</span><span class="suave">de ${SM.compacto(l.limite_credito)}</span></div>
+          <div class="medidor fino"><span style="width:${uso}%" class="${uso > 85 ? 'alto' : ''}"></span></div>
+          ${i.atraso ? `<span class="sub texto-erro">${SM.reais(i.atraso)} em atraso</span>` : ''}</td>
+        <td><span class="etiqueta ${sit[l.situacao][1]}">${sit[l.situacao][0]}</span>${l.bloqueio_prazo ? '<span class="sub">a prazo suspenso</span>' : ''}</td>
+        <td class="direita"><span class="seta-linha">›</span></td></tr>`; }).join('')}
+      </tbody></table>${lista.length ? '' : SM.vazio('Nenhum lojista neste filtro.')}</div>`;
 
-  SM.$$('[data-gerir]', tela).forEach((b) => b.addEventListener('click', () => {
-    const l = lojistas.find((x) => x.id === b.dataset.gerir);
-    const fundo = document.createElement('div');
-    fundo.className = 'janela-fundo';
-    fundo.innerHTML = `<form class="janela"><h2>${SM.esc(l.nome_fantasia)}</h2>
-      <p class="pequeno suave">${SM.esc(l.razao_social || '')} • ${SM.esc(l.cidade || '')}/${l.uf || ''} • ${SM.esc(l.whatsapp || '')}</p>
-      <div class="campo"><label>Situação</label><select name="situacao">${Object.entries(sit).map(([k, [n]]) => `<option value="${k}" ${k === l.situacao ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-      <div class="campo"><label>Limite de crédito garantido (R$)</label>${SM.moeda.campo('limite_credito', l.limite_credito)}</div>
-      <div class="campo"><label>Motivo / observação (aparece para o lojista se bloqueado)</label><input name="motivo_situacao" value="${SM.esc(l.motivo_situacao || '')}"></div>
-      <div class="linha-flex"><span class="espaco"></span><button type="button" class="botao secundario" data-fechar>Fechar</button><button class="botao">Salvar</button></div></form>`;
-    document.body.appendChild(fundo);
-    SM.$('[data-fechar]', fundo).addEventListener('click', () => fundo.remove());
-    SM.$('form', fundo).addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const d = Object.fromEntries(new FormData(ev.target)); d.limite_credito = SM.moeda.ler(d.limite_credito) || 0;
-      SM.ocupado(SM.$('button.botao:not(.secundario)', fundo), async () => {
-        try { await SM.q(SM.db.from('lojistas').update(d).eq('id', l.id)); fundo.remove(); SM.aviso('Lojista atualizado!', 'ok'); SM.mostrarTela(); }
-        catch (e) { SM.erro(e); }
-      });
-    });
-  }));
+  SM.$('#busca-loj').addEventListener('input', (ev) => {
+    const q = ev.target.value.trim().toLowerCase().replace(/[./-]/g, '');
+    SM.$$('#tab-loj tbody tr', tela).forEach((tr) => { tr.hidden = q && !tr.dataset.busca.replace(/[./-]/g, '').includes(q); });
+  });
 });
 
 
@@ -72,26 +65,28 @@ SM.rota('a/fornecedores', async (tela) => {
     SM.q(SM.db.rpc('painel_shopping')),
   ]);
   const vendas = Object.fromEntries(painel.top_fornecedores.map((x) => [x.id, x]));
-  tela.innerHTML = `${SM.cabecalho('Fornecedores', `${forns.length} marcas no shopping`)}
-    <div class="cartao rolagem"><table class="tabela">
-      <thead><tr><th></th><th>Marca</th><th>Local</th><th class="num">Produtos</th><th class="num">Vendas 90d</th><th>Plano</th><th>Comissão</th><th>Cashback</th><th>Situação</th><th></th></tr></thead>
-      <tbody>${forns.map((f) => `<tr><td><div class="avatar">${SM.foto(f.logo_url, f.nome_fantasia)}</div></td>
-        <td><b>${SM.esc(f.nome_fantasia)}</b><br><span class="pequeno suave">${SM.esc(f.razao_social || '')}</span></td><td class="pequeno">${SM.esc(f.localizacao || '')}</td>
-        <td class="num">${f.produtos?.[0]?.count ?? 0}</td><td class="num">${vendas[f.id] ? SM.compacto(vendas[f.id].valor) : '—'}</td>
-        <td><select class="entrada" data-plano="${f.id}" style="width:auto;padding:.3rem .5rem"><option value="basico">Básico</option>
-          <option value="premium" ${f.plano === 'premium' ? 'selected' : ''}>Premium</option></select></td>
-        <td><input class="entrada" type="number" step="0.5" min="0" max="20" data-comissao="${f.id}" value="${Number(f.comissao_pct)}" style="width:80px;padding:.3rem .5rem"> %</td>
-        <td><input class="entrada" type="number" step="0.5" min="0" max="10" data-cashback="${f.id}" value="${Number(f.cashback_pct ?? 1)}" style="width:80px;padding:.3rem .5rem"> %</td>
-        <td><select class="entrada" data-sit="${f.id}" style="width:auto;padding:.3rem .5rem">${['pendente', 'ativo', 'suspenso'].map((s) => `<option ${s === f.situacao ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
-        <td><a class="botao secundario pequeno" href="#/fornecedor/${f.id}">Vitrine</a></td></tr>`).join('')}</tbody></table></div>
-    <p class="pequeno suave">Mudanças de plano, comissão, cashback e situação são salvas na hora e valem para os próximos pedidos. O cashback é pago pela própria marca.</p>`;
-  const salvar = async (id, campo, valor) => {
-    try { await SM.q(SM.db.from('fornecedores').update({ [campo]: valor }).eq('id', id)); SM.aviso('Salvo!', 'ok'); } catch (e) { SM.erro(e); }
-  };
-  SM.$$('[data-plano]', tela).forEach((s) => s.addEventListener('change', () => salvar(s.dataset.plano, 'plano', s.value)));
-  SM.$$('[data-comissao]', tela).forEach((s) => s.addEventListener('change', () => salvar(s.dataset.comissao, 'comissao_pct', Number(s.value))));
-  SM.$$('[data-sit]', tela).forEach((s) => s.addEventListener('change', () => salvar(s.dataset.sit, 'situacao', s.value)));
-  SM.$$('[data-cashback]', tela).forEach((s) => s.addEventListener('change', () => salvar(s.dataset.cashback, 'cashback_pct', Number(s.value))));
+  const maior = Math.max(1, ...painel.top_fornecedores.map((x) => Number(x.valor)));
+  const sit = { pendente: ['Pendente', 'alerta'], ativo: ['Ativa', 'ok'], suspenso: ['Suspensa', 'erro'] };
+  const total90 = painel.top_fornecedores.reduce((t, x) => t + Number(x.valor), 0);
+  tela.innerHTML = `${SM.cabecalho('Fornecedores', 'Clique na marca para abrir a ficha: comercial, pagamentos e dados.')}
+    <div class="faixa-kpi">
+      <div><small>Marcas</small><b>${forns.length}</b><span>${forns.filter((f) => f.situacao === 'ativo').length} ativas</span></div>
+      <div><small>Premium</small><b>${forns.filter((f) => f.plano === 'premium').length}</b><span>com selo na vitrine</span></div>
+      <div><small>Vendas 90 dias</small><b>${SM.compacto(total90)}</b><span>todas as marcas</span></div>
+      <div><small>Comissão média</small><b>${(forns.reduce((t, f) => t + Number(f.comissao_pct), 0) / (forns.length || 1)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</b><span>sobre as vendas</span></div>
+    </div>
+    <div class="cartao tabela-premium rolagem"><table class="tabela clicavel">
+      <thead><tr><th>Marca</th><th>Local</th><th>Vendas 90 dias</th><th class="num">Produtos</th><th class="num">Comissão</th><th class="num">Cashback</th><th>Situação</th><th></th></tr></thead>
+      <tbody>${forns.map((f) => { const v = vendas[f.id]; return `<tr ${SM.ab('marca', f.id)}>
+        <td><div class="celula-nome"><div class="avatar">${SM.foto(f.logo_url, f.nome_fantasia)}</div>
+          <div><b>${SM.esc(f.nome_fantasia)}</b>${f.plano === 'premium' ? ' <span class="etiqueta premium">Premium</span>' : ''}<span class="sub">${SM.esc(f.razao_social || '')}</span></div></div></td>
+        <td class="pequeno">${SM.esc(f.localizacao || '—')}</td>
+        <td style="min-width:170px">${v ? `<b>${SM.compacto(v.valor)}</b><div class="medidor fino"><span style="width:${(Number(v.valor) / maior) * 100}%"></span></div>` : '<span class="suave">—</span>'}</td>
+        <td class="num">${f.produtos?.[0]?.count ?? 0}</td>
+        <td class="num">${Number(f.comissao_pct).toLocaleString('pt-BR')}%</td>
+        <td class="num">${Number(f.cashback_pct ?? 1).toLocaleString('pt-BR')}%</td>
+        <td><span class="etiqueta ${sit[f.situacao][1]}">${sit[f.situacao][0]}</span></td>
+        <td class="direita"><span class="seta-linha">›</span></td></tr>`; }).join('')}</tbody></table></div>`;
 });
 
 
@@ -113,11 +108,11 @@ SM.rota('a/aprovacoes', async (tela) => {
   const soma = (l) => l.reduce((s, p) => s + Number(p.total), 0);
   const tag = { aprovada: ['Liberada', 'ok'], recusada: ['Recusada (cancelada)', 'erro'] };
 
-  tela.innerHTML = `${SM.cabecalho('Liberar vendas', 'Todo pedido em cheque ou boleto passa por aqui antes de chegar ao fornecedor. Liberado, ele segue com a garantia do shopping; recusado, é cancelado.')}
+  tela.innerHTML = `${SM.cabecalho('Liberar vendas', 'Todo pedido em cheque passa por aqui; boleto, só quando passa do limite pré-aprovado do lojista. Liberado, segue para a marca com a garantia do shopping; recusado, é cancelado.')}
     <div class="dica-ia mb"><svg viewBox="0 0 24 24"><path d="${SM.icones.garantia}"/></svg>
-      <span><b>Como funciona:</b> 1) o lojista compra no app (ou o fornecedor registra no balcão) em cheque/boleto →
+      <span><b>Como funciona:</b> 1) o lojista compra no app (ou a marca registra no balcão) em cheque — ou em boleto acima do limite pré-aprovado →
       2) o pedido fica <b>travado</b> para o fornecedor e aparece nesta lista →
-      3) você <b>libera</b> (o fornecedor pode confirmar e enviar, e a venda tem garantia) ou <b>recusa</b> (o pedido é cancelado e o lojista é avisado para pagar com Pix ou cartão).
+      3) você <b>libera</b> (o fornecedor pode confirmar e enviar, e a venda tem garantia) ou <b>recusa</b> (o pedido é cancelado e o lojista é avisado para pagar de outra forma).
       Venda no balcão liberada já vira "confirmada" para o fornecedor entregar.</span></div>
     <div class="indicadores quatro">
       ${SM.indicador('Aguardando liberação', aprovar.length, SM.reais(soma(aprovar)), aprovar.length ? 'alerta' : 'ok')}
@@ -185,7 +180,7 @@ SM.rota('a/garantia', async (tela) => {
   const nomes = { em_analise: ['Em análise', 'alerta'], coberta: ['Coberta', 'ok'], recusada: ['Recusada', 'erro'], recuperada: ['Recuperada', 'info'] };
 
   tela.innerHTML = `${SM.cabecalho('Crédito e garantia', 'O shopping garante as vendas liberadas por ele. Aqui você acompanha a carteira e decide cada acionamento.')}
-    ${pend ? `<a class="alerta-card mb" href="#/a/aprovacoes"><b>${pend}</b> pedido(s) em cheque/boleto aguardando sua liberação — abrir “Liberar vendas”</a>` : ''}
+    ${pend ? `<a class="alerta-card mb" href="#/a/aprovacoes"><b>${pend}</b> pedido(s) aguardando sua liberação — abrir “Liberar vendas”</a>` : ''}
     <div class="indicadores quatro">
       ${SM.indicador('Exposição a prazo', SM.compacto(c.exposicao), `limites concedidos ${SM.compacto(c.limite_total)}`, 'destaque')}
       ${SM.indicador('Em atraso', SM.compacto(c.atraso), `${((Number(c.atraso) / Math.max(1, Number(c.exposicao))) * 100).toFixed(1)}% da carteira`, Number(c.atraso) ? 'erro' : 'ok')}

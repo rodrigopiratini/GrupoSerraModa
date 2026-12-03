@@ -241,7 +241,7 @@ SM.buscarCep = async (f) => {
    ===================================================================== */
 SM.aoEntrar = async () => {
   try {
-    await SM.carregarAcesso();
+    await Promise.all([SM.carregarAcesso(), SM.carregarFormas()]);
   } catch (e) { SM.erro(e); }
   // Sem endereço definido: abre o último portal usado (ou o primeiro disponível)
   if (!location.hash || location.hash === '#/' || location.hash.includes('access_token')) {

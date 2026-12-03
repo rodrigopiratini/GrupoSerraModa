@@ -17,7 +17,7 @@ SM.rota('a/painel', async (tela) => {
       '<a class="botao secundario" href="#/a/painel?sim=1" id="ir-sim">Simulador do modelo</a>')}
     <div class="alertas">
       <a class="alerta-card ${pe.cadastros ? '' : 'ok'}" href="#/a/lojistas?f=pendente"><b>${pe.cadastros}</b> cadastro(s) para aprovar</a>
-      <a class="alerta-card ${pe.vendas_garantia ? 'alerta' : 'ok'}" href="#/a/aprovacoes"><b>${pe.vendas_garantia || 0}</b> pedido(s) em cheque/boleto para liberar</a>
+      <a class="alerta-card ${pe.vendas_garantia ? 'alerta' : 'ok'}" href="#/a/aprovacoes"><b>${pe.vendas_garantia || 0}</b> pedido(s) para liberar (cheque ou boleto acima do limite)</a>
       <a class="alerta-card ${pe.inadimplencias ? 'erro' : 'ok'}" href="#/a/garantia"><b>${pe.inadimplencias}</b> garantia(s) para decidir</a>
       <a class="alerta-card info" href="#/a/marketing"><b>${pe.impulsionamentos}</b> anúncio(s) para aprovar</a>
       <a class="alerta-card info" href="#/a/marketing?f=visitas"><b>${pe.visitas}</b> visita(s) para confirmar</a>

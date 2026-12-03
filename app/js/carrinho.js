@@ -29,14 +29,16 @@ SM.carregarCarrinho = async () => {
     .eq('lojista_id', lojista).order('atualizado_em'));
 
   const fornIds = [...new Set(itens.map((i) => i.produto_variacoes?.produtos?.fornecedor_id).filter(Boolean))];
-  const [fornecedores, condicoes, credito, saldos] = await Promise.all([
+  const [fornecedores, condicoes, credito, saldos, especiais] = await Promise.all([
     fornIds.length ? SM.q(SM.db.from('fornecedores')
       .select('id,nome_fantasia,logo_url,situacao,pedido_minimo_valor,pedido_minimo_pecas,whatsapp').in('id', fornIds)) : [],
     fornIds.length ? SM.q(SM.db.from('condicoes_pagamento').select('id,fornecedor_id,lojista_id,forma,prazos,descricao')
       .in('fornecedor_id', fornIds).eq('ativo', true).or(`lojista_id.is.null,lojista_id.eq.${lojista}`).order('forma')) : [],
     SM.q(SM.db.rpc('resumo_credito', { p_lojista: lojista })),
     fornIds.length ? SM.q(SM.db.from('v_cashback_saldos').select('fornecedor_id,saldo').eq('lojista_id', lojista).in('fornecedor_id', fornIds)) : [],
+    fornIds.length ? SM.q(SM.db.from('cliente_condicoes').select('fornecedor_id,desconto_pct,so_a_vista,bloqueado').eq('lojista_id', lojista).in('fornecedor_id', fornIds)).catch(() => []) : [],
   ]);
+  const especial = Object.fromEntries(especiais.map((x) => [x.fornecedor_id, x]));
   const cashPorMarca = Object.fromEntries(saldos.map((x) => [x.fornecedor_id, Number(x.saldo)]));
 
   const grupos = fornecedores.map((f) => {
@@ -53,13 +55,15 @@ SM.carregarCarrinho = async () => {
     const faltaValor = Math.max(0, Number(f.pedido_minimo_valor) - subtotal);
     const faltaPecas = Math.max(0, f.pedido_minimo_pecas - pecas);
     // Condição específica para este lojista aparece primeiro
+    const cc = especial[f.id] || {};
+    const desc = Math.round(subtotal * Number(cc.desconto_pct || 0)) / 100;
     const conds = condicoes.filter((c) => c.fornecedor_id === f.id)
       .sort((a, b) => (b.lojista_id ? 1 : 0) - (a.lojista_id ? 1 : 0));
     // Cashback desta marca: só pode ser usado em compras dela mesma (quem paga é a marca)
     const cashback = cashPorMarca[f.id] || 0;
     const usarCash = SM.usarCashback[f.id] !== false && cashback > 0;
-    const cashUso = usarCash ? Math.min(cashback, subtotal) : 0;
-    return { f, itens: seus, subtotal, pecas, faltaValor, faltaPecas, conds, cashback, usarCash, cashUso };
+    const cashUso = usarCash ? Math.min(cashback, subtotal - desc) : 0;
+    return { f, itens: seus, subtotal, pecas, faltaValor, faltaPecas, conds, cashback, usarCash, cashUso, cc, desc };
   }).sort((a, b) => a.f.nome_fantasia.localeCompare(b.f.nome_fantasia));
 
   return { grupos, credito };
@@ -84,21 +88,31 @@ SM.rota('carrinho', async (tela) => {
 
   const totalProdutos = grupos.reduce((s, g) => s + g.subtotal, 0);
   const cashTotal = grupos.reduce((s, g) => s + g.cashUso, 0);
-  const totalGeral = totalProdutos - cashTotal;
+  const descTotal = grupos.reduce((s, g) => s + g.desc, 0);
+  const totalGeral = totalProdutos - cashTotal - descTotal;
   const pecasGeral = grupos.reduce((s, g) => s + g.pecas, 0);
 
   const opcaoHtml = (g, c) => {
     const aPrazo = SM.ehAPrazo(c.prazos);
-    let motivo = '';
-    if (aPrazo && credito.pendencia) motivo = 'bloqueado por título em atraso';
-    else if (aPrazo && Number(credito.disponivel) < g.subtotal) motivo = `limite disponível ${SM.reais(credito.disponivel)}`;
+    const fp = SM.formaInfo(c.forma);
+    const liberavel = fp.garantia && fp.aprovacao !== 'nunca';   // acima do limite, vai para a liberação do shopping
+    let motivo = '', dica = '';
+    if (g.cc.bloqueado) motivo = 'marca não está atendendo sua loja pelo app';
+    else if (aPrazo && g.cc.so_a_vista) motivo = 'com esta marca sua loja compra só à vista';
+    else if (aPrazo && l.bloqueio_prazo) motivo = 'compras a prazo suspensas pelo shopping';
+    else if (aPrazo && credito.pendencia) motivo = 'bloqueado por título em atraso';
+    else if (aPrazo && Number(credito.disponivel) < g.subtotal - g.desc) {
+      if (liberavel) dica = `acima do seu limite (${SM.reais(credito.disponivel)}): o pedido passa pela liberação do shopping`;
+      else motivo = `limite disponível ${SM.reais(credito.disponivel)}`;
+    } else if (fp.garantia && fp.aprovacao === 'sempre') dica = 'passa pela liberação do shopping antes de seguir para a marca';
     const marcado = SM.escolhasPagto[g.f.id] === c.id && !motivo;
     return `<label class="opcao-pagto ${motivo ? 'desabilitada' : ''}">
       <input type="radio" name="pg-${g.f.id}" value="${c.id}" ${motivo ? 'disabled' : ''} ${marcado ? 'checked' : ''}>
       <span><b>${SM.esc(SM.textoCondicao(c.forma, c.prazos))}</b>
         ${c.lojista_id ? '<span class="etiqueta ok">condição especial</span>' : ''}
         ${c.descricao ? `<br><span class="pequeno suave">${SM.esc(c.descricao)}</span>` : ''}
-        ${motivo ? `<br><span class="pequeno" style="color:var(--erro)">${motivo}</span>` : ''}</span></label>`;
+        ${motivo ? `<br><span class="pequeno" style="color:var(--erro)">${motivo}</span>` : ''}
+        ${dica ? `<br><span class="pequeno" style="color:var(--alerta)">🔒 ${dica}</span>` : ''}</span></label>`;
   };
 
   tela.innerHTML = `
@@ -134,6 +148,7 @@ SM.rota('carrinho', async (tela) => {
             <span>Usar meu cashback da <b>${SM.esc(g.f.nome_fantasia)}</b>:
               <b style="color:var(--ok)">− ${SM.reais(Math.min(g.cashback, g.subtotal))}</b> neste pedido
               <br><span class="pequeno suave">Saldo nesta marca: ${SM.reais(g.cashback)} • o cashback de cada marca só vale nas compras dela</span></span></label>` : ''}
+          ${g.desc > 0 ? `<div class="linha-total" style="color:var(--ok)"><span>Desconto especial da marca (${Number(g.cc.desconto_pct).toLocaleString('pt-BR')}%)</span><span>− ${SM.reais(g.desc)}</span></div>` : ''}
           <h3 class="mt">Forma de pagamento</h3>
           ${g.conds.length ? `<div class="opcoes-pagto">${g.conds.map((c) => opcaoHtml(g, c)).join('')}</div>`
             : '<p class="suave pequeno">Este fornecedor ainda não cadastrou formas de pagamento. Fale com ele pelo WhatsApp.</p>'}
@@ -143,6 +158,7 @@ SM.rota('carrinho', async (tela) => {
       <aside class="cartao resumo">
         <h2>Resumo</h2>
         ${grupos.map((g) => `<div class="linha-total"><span>${SM.esc(g.f.nome_fantasia)}</span><span>${SM.reais(g.subtotal)}</span></div>`).join('')}
+        ${descTotal > 0 ? `<div class="linha-total" style="color:var(--ok)"><span>Descontos especiais</span><span>− ${SM.reais(descTotal)}</span></div>` : ''}
         ${cashTotal > 0 ? `<div class="linha-total" style="color:var(--ok)"><span>Cashback usado</span><span>− ${SM.reais(cashTotal)}</span></div>` : ''}
         <div class="linha-total forte"><span>Total</span><span>${SM.reais(totalGeral)}</span></div>
         <div class="margem-box pequeno">
