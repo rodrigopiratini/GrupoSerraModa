@@ -256,7 +256,7 @@ SM.g.calor = (linhas, colunas, valores, { formato = SM.reais, nomeValor = '' } =
   // Rampa de um tom só (rosa), do claro ao escuro
   const tom = (v) => { if (!v) return '#f3eeeb'; const t = 0.18 + 0.82 * (v / max);
     return `color-mix(in srgb, #a8125f ${Math.round(t * 100)}%, #fbe3f0)`; };
-  return `<div class="calor" style="grid-template-columns:34px repeat(${colunas.length},1fr)">
+  return `<div class="calor" style="grid-template-columns:34px repeat(${colunas.length},minmax(0,1fr))">
     <span></span>${colunas.map((c) => `<span class="cab">${SM.esc(c)}</span>`).join('')}
     ${linhas.map((l, i) => `<span class="rot">${SM.esc(l)}</span>${colunas.map((c, j) => { const v = Number(valores[i][j] || 0);
       return `<span class="cel" style="background:${tom(v)}" title="${SM.esc(`${l} ${c}: ${formato(v)}${nomeValor}`)}"></span>`; }).join('')}`).join('')}
