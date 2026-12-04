@@ -51,6 +51,14 @@ Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
 | `titulos` | Parcelas: contas a pagar do lojista / a receber do fornecedor |
 | `inadimplencias` | Pedidos de garantia ao shopping e a decisão tomada |
 
+### Equipe e campanhas (migrações 014 e 015)
+| Tabela / coluna | Guarda |
+|---|---|
+| `convites` | Convites por e-mail para a equipe da loja/marca (aceitos sozinhos quando a pessoa cria a conta) |
+| `membros.nome`, `membros.convidado_por` | Nome da pessoa e quem deu o acesso |
+| `promocoes.subtitulo`, `chamada`, `cor_fundo`, `cor_texto` | Arte do card da campanha (a foto fica em `banner_url`) |
+| `promocoes.aprovacao`, `motivo_recusa`, `decidida_em` | Aprovação do shopping. Gatilho `promocao_aprovacao`: campanha da marca entra **pendente**; mudar a arte volta para pendente; só o admin aprova/recusa |
+
 ## Visões prontas para as telas
 | Visão | Mostra |
 |---|---|
@@ -78,6 +86,10 @@ Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
 | `decidir_garantia_venda(pedido, decisao, obs)` | Admin | Libera (com garantia) ou recusa (cancela) um pedido em cheque/boleto. Antes disso o pedido fica travado para o fornecedor |
 | `decidir_inadimplencia(id, decisao, valor, obs)` | Admin | Cobre, recusa ou marca como recuperada |
 | `vincular_membro(email, fornecedor, lojista, papel)` | Admin / dono | Dá acesso a uma pessoa |
+| `convidar_membro(email, nome, fornecedor, lojista, papel)` | Responsável / admin | Libera na hora (se a pessoa já tem conta) ou cria um convite |
+| `aceitar_convites()` | Todos (ao entrar) | Transforma os convites do e-mail da pessoa em acessos |
+| `listar_equipe(fornecedor, lojista)` | Responsável / admin | Pessoas com acesso, último acesso e convites pendentes |
+| `alterar_membro(id, papel, nome)` / `remover_membro(id)` / `cancelar_convite(id)` | Responsável / admin | Gestão da equipe (sempre fica ao menos um responsável) |
 | `salvar_forma_pagamento(dados)` | Admin / fornecedor | Cria ou altera uma forma de pagamento (a marca cria só formas próprias, sem garantia) |
 | `garantia_necessaria(lojista, forma, prazos, total, pedido)` | Interno | Diz se a venda é "não se aplica", "aprovada" (garantida na hora) ou "pendente" (vai para Liberar vendas) |
 | `forma_disponivel(forma, fornecedor)` | Interno | Confere se a forma pode ser usada por aquela marca |

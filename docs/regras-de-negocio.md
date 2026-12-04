@@ -80,7 +80,13 @@
 2. O fornecedor pode **pré-cadastrar** um lojista (para registrar venda presencial).
    Quando o lojista entrar no app com o mesmo CNPJ, ele assume esse cadastro.
 3. Fornecedores e afiliados são cadastrados pelo shopping.
-4. O dono do fornecedor/lojista pode dar acesso à própria equipe.
+4. **Usuários e acessos** (Lojista → Conta → Usuários e acessos; Fornecedor → Minha loja → Usuários e acessos):
+   - o responsável convida pelo **e-mail** e escolhe o perfil: **Responsável** (tudo, inclusive equipe e dados da empresa)
+     ou **Equipe** (dia a dia: pedidos, vendas, catálogo);
+   - **não existe token nem senha provisória**: a pessoa cria a própria conta no app com **aquele e-mail** e a senha dela;
+     ao entrar, o acesso aparece sozinho. Se ela já tinha conta, o acesso é liberado na hora;
+   - o convite pode ser enviado pronto por WhatsApp ou e-mail, reenviado ou cancelado;
+   - o responsável troca o perfil ou remove o acesso a qualquer momento. A empresa sempre mantém ao menos um responsável.
 5. **Tudo o que se configura fica dentro do cadastro:**
    - **Ficha do lojista** (Shopping → Lojistas → clique na loja): dados cadastrais, indicação, situação
      (em análise / aprovado / bloqueado / recusado) com motivo, limite pré-aprovado, suspender compras a
@@ -91,11 +97,18 @@
      (aplicado sozinho nos pedidos pelo app), cashback próprio do cliente, "só à vista", bloqueio do
      cliente, observação e condições de pagamento exclusivas.
 
+5b. **Campanhas das marcas passam pelo shopping.** A marca monta a arte (foto, título, subtítulo, selo de desconto,
+   texto do botão e cores) com prévia ao vivo e envia. A campanha só aparece no topo da tela inicial dos lojistas
+   depois que o shopping **aprova** (Shopping → Marketing → Campanhas). Se recusar, a marca vê o motivo e pode reenviar.
+   Mudar a arte de uma campanha aprovada volta para aprovação; mudar datas, produtos ou pausar, não.
+6b. **Condições de pagamento ficam no Financeiro** (Fornecedor → Financeiro → Condições de pagamento; Lojista →
+   Financeiro → Condições das marcas). Cada marca define as formas que aceita; não há mais aba "Pagamentos" no Shopping.
+
 ## 7. Decisões em aberto
 
 - [ ] O catálogo com preços aparece para qualquer pessoa logada, ou só para lojista **aprovado**?
 - [ ] Prazo de tolerância antes de o fornecedor poder registrar inadimplência (hoje: 1 dia após o vencimento).
-- [ ] Gateway de pagamento para Pix/cartão com divisão automática (Asaas, Pagar.me, Mercado Pago...).
+- [ ] Gateway de pagamento para Pix/cartão com divisão automática (Asaas, Pagar.me, Mercado Pago...) — deixado para depois.
 - [ ] Expedição consolidada no shopping (fase 3).
 
 ## 8. Funcionalidades que diferenciam a plataforma

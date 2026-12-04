@@ -218,23 +218,29 @@ Marque ✅ ou ❌ em cada item. Se algo der errado, tire um print e me mande diz
 ### Teste F — Clientes e marketing (Fornecedor) • 4 min
 1. **Clientes → Sumidos.** Clique **Reativar**. → WhatsApp com a mensagem de coleção nova.
 2. **Marketing → Impulsionar um produto:** 7 dias × R$ 20. → Mostra a estimativa; **Solicitar**. → Fica "Aguardando aprovação".
-3. **Financeiro → Comissões.** → Comissão de cada mês e a economia em relação aos 13% do guia.
+3. **Marketing → ＋ Nova campanha:** escolha uma foto, título, subtítulo, cor e produtos. → A prévia muda enquanto você digita.
+   **Enviar para aprovação.** → O card aparece como "Aguardando o shopping".
+4. **Financeiro → Visão geral.** → Fluxo de caixa, entradas das próximas semanas, atrasos por idade e quem mais deve.
+   Abas **Comissões** (quanto custa vender aqui) e **Condições de pagamento** (formas que a marca aceita).
+5. **Minha loja → Usuários e acessos:** convide um e-mail. → Abre o convite pronto para WhatsApp/e-mail.
+   A pessoa cria a conta com esse e-mail e o acesso aparece sozinho (não há token nem senha provisória).
+6. Em qualquer tela, digite na **busca do topo**: a lista filtra enquanto você digita. Clique no título de uma coluna para ordenar.
 
 ### Teste G — Gestão do shopping (Shopping) • 10 min
-1. Troque para **Shopping**. Leia o painel e o gráfico **App × Presencial**.
-2. **Marketing → Anúncios:** aprove o anúncio que você pediu no Teste F.
+1. Troque para **Shopping**. Leia o painel: vendas por canal, formas de pagamento, categorias, mapa de calor, lojistas novos × recorrentes.
+2. **Marketing → Campanhas:** aprove (ou recuse com motivo) a campanha do Teste F. → Aprovada, ela entra no topo da tela inicial do lojista.
+   **Marketing → Anúncios:** aprove o anúncio que você pediu no Teste F.
 3. Volte ao **Lojista → Início**. → O produto aparece em **"Em destaque"** com o selo Patrocinado.
 4. **Lojistas → Em análise:** clique em **Nova Era Modas** → aba **Crédito e regras** → situação **Aprovado**, limite **R$ 10.000** → Salvar regras.
    Veja também as abas **Visão geral** e **Dados cadastrais**.
-5. **Liberar vendas:** clique **Liberar** na venda em cheque do Teste D e **Recusar** em outra. → A liberada destrava no quadro do fornecedor; a recusada vira **Cancelado** e o lojista vê o motivo.
-   Teste também **"Liberar todas dentro do limite e sem atraso"**.
-6. **Crédito e garantia → Acionamentos:** clique **Cobrir** em um dos 2 "Em análise". → Situação muda para "Coberta".
+5. **Crédito e liberação → Liberar vendas:** clique **Liberar** na venda em cheque do Teste D e **Recusar** em outra. → A liberada destrava no quadro do fornecedor; a recusada vira **Cancelado** e o lojista vê o motivo.
+   Teste também **"Liberar esses de uma vez"**.
+6. **Crédito e liberação → Garantias:** clique **Cobrir** em um dos 2 "Em análise". → Situação muda para "Coberta".
 7. **Fornecedores:** clique numa marca → aba **Comercial** → comissão **2,5%** → Salvar. → Vale para os **próximos** pedidos.
-   **Pagamentos:** clique **＋ Nova forma**, crie "Cartão BNDES" com garantia e "Só acima do limite".
    **Fornecedor → Clientes → (cliente) → Configurações:** desconto especial **5%** → Salvar. No app do lojista, o carrinho dessa marca mostra o desconto.
 8. **Afiliados:** **Copiar link** de um afiliado e cadastre um afiliado novo.
-9. **Comissões:** escolha o mês e **Exportar planilha**. → Baixa um arquivo que abre no Excel.
-10. **Painel → Simulador do modelo:** mude a comissão para 4% e as marcas Premium para 50. → Os resultados se atualizam na hora.
+9. **Comissões:** veja o "Como funciona", escolha o mês e **Exportar planilha**. → Baixa um arquivo que abre no Excel.
+10. **Painel → Simulador do modelo:** arraste a comissão para 4% e as marcas Premium para 50. → Receita do shopping e custo das marcas (hoje × com o app) se atualizam na hora.
 
 ### Teste H — No celular • 5 min
 1. Abra o link no celular e entre na demonstração.
