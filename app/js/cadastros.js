@@ -286,7 +286,7 @@ SM.detalhes.marca = async (id) => {
 
   const resumo = `<div class="indicadores quatro">
       ${SM.indicador('Vendas em 90 dias', SM.compacto(total), `${validos.length} pedidos`, 'destaque')}
-      ${SM.indicador('Receita do shopping', SM.reais(total * Number(f.comissao_pct) / 100), `comissão de ${Number(f.comissao_pct)}%`)}
+      ${SM.indicador('Receita do shopping', SM.reais(Number(f.aluguel_mensal || 0) * 3 + validos.reduce((s, p) => s + Number(p.total) * (SM.formaInfo(p.forma_pagamento).garantia ? 0.03 : 0.015), 0)), 'aluguel + taxa, 90 dias')}
       ${SM.indicador('Clientes', clientes, 'em 90 dias')}
       ${SM.indicador('Produtos ativos', nProdutos)}
     </div>
@@ -298,7 +298,8 @@ SM.detalhes.marca = async (id) => {
     <h3 class="mt">Plano e percentuais</h3>
     <div class="grade-campos">
       <div class="campo"><label>Plano</label><select name="plano"><option value="basico">Básico</option><option value="premium" ${f.plano === 'premium' ? 'selected' : ''}>Premium</option></select></div>
-      <div class="campo"><label>Comissão do shopping (%)</label><input name="comissao_pct" type="number" step="0.5" min="0" max="20" value="${Number(f.comissao_pct)}"></div>
+      <div class="campo"><label>Aluguel mensal (R$)</label>${SM.moeda.campo('aluguel_mensal', f.aluguel_mensal)}
+        <span class="pequeno suave">Entra no fechamento do mês. A taxa sobre vendas é por forma: 3% cheque/boleto, 1,5% demais.</span></div>
       <div class="campo"><label>Cashback ao lojista (%)</label><input name="cashback_pct" type="number" step="0.5" min="0" max="10" value="${Number(f.cashback_pct ?? 1)}">
         <span class="pequeno suave">Pago pela própria marca.</span></div>
       <div class="campo"><label>Pedido mínimo (R$)</label>${SM.moeda.campo('pedido_minimo_valor', f.pedido_minimo_valor)}</div>
@@ -336,7 +337,7 @@ SM.detalhes.marca = async (id) => {
         catch (e) { SM.erro(e); }
       });
     });
-    salvar(SM.$('#f-marca-com', el), (d) => ({ situacao: d.situacao, plano: d.plano, comissao_pct: Number(d.comissao_pct || 0), cashback_pct: Number(d.cashback_pct || 0),
+    salvar(SM.$('#f-marca-com', el), (d) => ({ situacao: d.situacao, plano: d.plano, aluguel_mensal: SM.moeda.ler(d.aluguel_mensal) || 0, cashback_pct: Number(d.cashback_pct || 0),
       pedido_minimo_valor: SM.moeda.ler(d.pedido_minimo_valor) || 0, pedido_minimo_pecas: Number(d.pedido_minimo_pecas || 0) }));
     salvar(SM.$('#f-marca-dados', el), (d) => ({ ...d, cnpj: (d.cnpj || '').replace(/\D/g, '') || null }));
   };

@@ -94,6 +94,19 @@ Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
 | `garantia_necessaria(lojista, forma, prazos, total, pedido)` | Interno | Diz se a venda é "não se aplica", "aprovada" (garantida na hora) ou "pendente" (vai para Liberar vendas) |
 | `forma_disponivel(forma, fornecedor)` | Interno | Confere se a forma pode ser usada por aquela marca |
 
+## Migração 016 — taxa por forma, guia obrigatório e fechamento
+| Objeto | O que faz |
+|---|---|
+| `formas_pagamento.comissao_pct` | Taxa do shopping na forma (3 nas formas com garantia, 1,5 nas demais) |
+| gatilho `t_pedido_regras_forma` | Grava a taxa no pedido e recusa cheque/boleto sem guia (`afiliado_id` vazio) |
+| `pode_comprar_com_risco(lojista)` | Diz se o lojista tem guia ativo (usado no balcão) |
+| `inadimplencias.descontado_guia_em` / `descontado_por` | Marca quando o valor coberto foi descontado do guia |
+| `v_guia_descontos` / `descontar_guia(id, desfazer)` | Lista e registra o desconto do guia (só shopping) |
+| `fornecedores.aluguel_mensal` | Aluguel da loja (só o shopping altera) |
+| tabela `fechamentos` | Um fechamento por loja e mês: valores congelados, situação `cobrado`/`pago` |
+| `apuracao_mes(mes, fornecedor)` | Calcula aluguel + taxa + guias − garantias de cada loja (shopping vê todas, loja vê a sua) |
+| `fechar_mes(mes, fornecedor, 'cobrar'/'pago'/'reabrir')` | Gera a cobrança, marca recebido ou reabre (só shopping) |
+
 ## Quem vê o quê (resumo)
 - **Lojista:** só o próprio cadastro, carrinho, pedidos e títulos.
 - **Fornecedor:** só os próprios produtos, pedidos e títulos, e os lojistas que já compraram dele.

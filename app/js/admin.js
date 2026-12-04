@@ -137,7 +137,9 @@ SM.simulador = (el, base) => {
       ${SM.deslizar('s-gmv', 'Vendas por ano', 'Quanto as marcas vendem em um ano (base: últimos 12 meses).', 500000, 30000000, 100000, gmv0, 'reais')}
       <h2 class="mt"><span class="passo-n">2</span> Com o app</h2>
       ${SM.deslizar('s-cresc', 'Crescimento das vendas', 'Lojistas de longe comprando sem viajar.', 0, 100, 5, 25, 'pct')}
-      ${SM.deslizar('s-take', 'Comissão do shopping', 'Cobrada sobre todas as vendas.', 1, 8, 0.5, 3, 'pct')}
+      ${SM.deslizar('s-risco', 'Vendas em cheque e boleto', 'Vendas com risco: só com guia.', 0, 100, 5, 50, 'pct')}
+      ${SM.deslizar('s-trisco', 'Taxa do shopping: cheque e boleto', 'Hoje: 3%.', 0, 8, 0.5, 3, 'pct')}
+      ${SM.deslizar('s-toutras', 'Taxa do shopping: Pix, cartão e demais', 'Hoje: 1,5%.', 0, 8, 0.5, 1.5, 'pct')}
       ${SM.deslizar('s-guia', 'Vendas ainda com guia na loja', 'Nessas, a marca continua pagando o guia.', 0, 100, 5, 20, 'pct')}
       ${SM.deslizar('s-pguia', 'Comissão do guia na loja', 'Modelo de hoje: 10%.', 0, 15, 0.5, 10, 'pct')}
       ${SM.deslizar('s-afil', 'Vendas pelo app vindas de afiliados', 'O guia vira afiliado e ganha menos, sem precisar levar o lojista.', 0, 100, 5, 50, 'pct')}
@@ -155,28 +157,30 @@ SM.simulador = (el, base) => {
     el.querySelectorAll('.desliza').forEach((d) => { const i = d.querySelector('input'); d.querySelector('b').textContent = fmt[d.dataset.fmt](Number(i.value));
       i.style.setProperty('--p', `${((i.value - i.min) / (i.max - i.min)) * 100}%`); });
     const gmvHoje = v('s-gmv'), gmv = gmvHoje * (1 + v('s-cresc') / 100);
-    const comissao = gmv * v('s-take') / 100, midia = v('s-midia') * 12, premium = v('s-prem') * v('s-mens') * 12;
-    const receitaNova = comissao + midia + premium, receitaHoje = gmvHoje * 0.03;
+    const pRisco = v('s-risco') / 100, taxaMedia = pRisco * v('s-trisco') + (1 - pRisco) * v('s-toutras');
+    const comissao = gmv * taxaMedia / 100, midia = v('s-midia') * 12, premium = v('s-prem') * v('s-mens') * 12;
+    const receitaNova = comissao + midia + premium, receitaHoje = gmvHoje * taxaMedia / 100;
+    const pctHoje = taxaMedia + v('s-pguia');
     const pGuia = v('s-guia') / 100, pAfil = v('s-afil') / 100;
     const custoGuia = gmv * pGuia * (v('s-pguia') / 100), custoAfil = gmv * (1 - pGuia) * pAfil * (v('s-pafil') / 100);
-    const custoNovo = comissao + custoGuia + custoAfil, custoHoje = gmv * 0.13;
+    const custoNovo = comissao + custoGuia + custoAfil, custoHoje = gmv * pctHoje / 100;
     const pctNovo = gmv ? (custoNovo / gmv) * 100 : 0;
     const maxR = Math.max(receitaNova, receitaHoje, 1), maxC = Math.max(custoNovo, custoHoje, 1);
     const barra = (rot, val, max, cor, sub) => `<div class="comp-linha"><span>${rot}</span><div class="comp-barra"><i style="width:${(val / max) * 100}%;background:${cor}"></i></div><b>${SM.compacto(val)}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
     el.querySelector('#s-res').innerHTML = `
       <div class="cartao sim-destaque"><small>Receita do shopping por ano</small>
         <div class="sim-num"><b>${SM.compacto(receitaNova)}</b><span class="${receitaNova >= receitaHoje ? 'texto-ok' : 'texto-erro'}">${receitaHoje ? `${receitaNova >= receitaHoje ? '+' : ''}${(((receitaNova / receitaHoje) - 1) * 100).toFixed(0)}%` : ''} vs hoje</span></div>
-        ${barra('Hoje', receitaHoje, maxR, '#bdb3b6', '3% das vendas')}
+        ${barra('Hoje', receitaHoje, maxR, '#bdb3b6', `${taxaMedia.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% das vendas`)}
         ${barra('Com o app', receitaNova, maxR, SM.g.cores[0])}
         ${SM.g.empilhada([{ nome: 'Comissão', valor: comissao, cor: SM.g.cores[0] }, { nome: 'Mídia', valor: midia, cor: SM.g.cores[1] }, { nome: 'Premium', valor: premium, cor: SM.g.cores[3] }])}</div>
       <div class="cartao"><h2>Quanto as marcas pagam <span class="espaco"></span><span class="info-h">sobre ${SM.compacto(gmv)} vendidos</span></h2>
-        <div class="sim-num"><b>${pctNovo.toFixed(1)}%</b><span class="texto-ok">antes 13% • economia de ${SM.compacto(custoHoje - custoNovo)}/ano</span></div>
-        ${barra('Hoje', custoHoje, maxC, '#bdb3b6', '3% shopping + 10% guia')}
+        <div class="sim-num"><b>${pctNovo.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</b><span class="texto-ok">antes ${pctHoje.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% • economia de ${SM.compacto(custoHoje - custoNovo)}/ano</span></div>
+        ${barra('Hoje', custoHoje, maxC, '#bdb3b6', `${taxaMedia.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% shopping + ${v('s-pguia')}% guia`)}
         ${barra('Com o app', custoNovo, maxC, '#00a888')}
         ${SM.g.empilhada([{ nome: 'Shopping', valor: comissao, cor: SM.g.cores[0] }, { nome: 'Guia na loja', valor: custoGuia, cor: SM.g.cores[5] }, { nome: 'Afiliados', valor: custoAfil, cor: SM.g.cores[4] }])}</div>
       <div class="cartao"><h2>Em uma frase</h2>
         <p style="margin:0;line-height:1.55">Se as vendas crescerem <b>${v('s-cresc')}%</b> com o app, o shopping passa de <b>${SM.compacto(receitaHoje)}</b> para <b>${SM.compacto(receitaNova)}</b> por ano,
-        e cada marca paga <b>${pctNovo.toFixed(1)}%</b> em vez de 13% — sobra mais margem para elas venderem mais barato e voltarem a comprar espaço no shopping.</p></div>`;
+        e cada marca paga <b>${pctNovo.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</b> em vez de ${pctHoje.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% — sobra mais margem para elas venderem mais barato e voltarem a comprar espaço no shopping.</p></div>`;
   };
   el.querySelectorAll('input').forEach((i) => i.addEventListener('input', calc));
   calc();

@@ -1315,4 +1315,38 @@ update serramoda.promocoes set banner_url = null, subtitulo = descricao, chamada
 update serramoda.promocoes set banner_url = null, subtitulo = descricao, chamada = 'Aproveitar', aprovacao = 'aprovada', cor_fundo = '#0b0a0b' where id = 'de2d9e75-3c80-54cc-6145-6ac7fac1ac89';
 update serramoda.promocoes set banner_url = null, subtitulo = descricao, chamada = 'Ver jeans', aprovacao = 'aprovada', cor_fundo = '#1f3a5f' where id = 'de22589b-1ced-4dec-bf88-78d0c3b7986f';
 
+-- Aluguel das lojas e guia da loja de demonstração (016)
+update serramoda.fornecedores set aluguel_mensal = case plano when 'premium' then 6800 else 4200 end where aluguel_mensal = 0;
+update serramoda.lojistas set afiliado_id = (select id from serramoda.afiliados where nome = 'Paulo Guia') where nome_fantasia = 'Boutique Demo' and afiliado_id is null;
+
+-- Demo 016b: vendas antigas com risco (cheque/boleto) passam a ter guia, como manda a regra nova
+set local session_replication_role = replica;
+with ag as (select id, comissao_pct, row_number() over (order by nome) - 1 as i, count(*) over () as n from serramoda.afiliados where situacao = 'ativo')
+update serramoda.lojistas l set afiliado_id = ag.id
+  from ag
+ where l.afiliado_id is null and ag.i = abs(hashtext(l.id::text)) % ag.n
+   and exists (select 1 from serramoda.pedidos p join serramoda.formas_pagamento fp on fp.codigo = p.forma_pagamento
+                where p.lojista_id = l.id and fp.garantia and p.afiliado_id is null and p.origem <> 'presencial');
+update serramoda.pedidos p set afiliado_id = l.afiliado_id, comissao_afiliado_pct = a.comissao_pct
+  from serramoda.lojistas l, serramoda.afiliados a, serramoda.formas_pagamento fp
+ where l.id = p.lojista_id and a.id = l.afiliado_id and fp.codigo = p.forma_pagamento
+   and fp.garantia and p.afiliado_id is null and p.origem <> 'presencial';
+with ag as (select id, comissao_presencial_pct, row_number() over (order by nome) - 1 as i, count(*) over () as n from serramoda.afiliados where situacao = 'ativo')
+update serramoda.pedidos p set afiliado_id = ag.id, comissao_afiliado_pct = ag.comissao_presencial_pct
+  from ag, serramoda.formas_pagamento fp
+ where fp.codigo = p.forma_pagamento and fp.garantia and p.afiliado_id is null and p.origem = 'presencial'
+   and ag.i = abs(hashtext(p.id::text)) % ag.n;
+
+-- Demo 016c: inadimplências da demo viram vendas com risco (boleto) com guia
+set local session_replication_role = replica;
+with alvo as (select distinct t.pedido_id from serramoda.inadimplencias i join serramoda.titulos t on t.id = i.titulo_id)
+update serramoda.pedidos p set forma_pagamento = 'boleto', comissao_shopping_pct = 3,
+       afiliado_id = coalesce(p.afiliado_id, 'de46f863-9729-dc19-ea87-1cba57641db8'),
+       comissao_afiliado_pct = case when p.afiliado_id is null then 2 else p.comissao_afiliado_pct end
+  from alvo where p.id = alvo.pedido_id and p.forma_pagamento not in (select codigo from serramoda.formas_pagamento where garantia);
+update serramoda.titulos t set forma = 'boleto'
+  from serramoda.pedidos p where p.id = t.pedido_id and p.forma_pagamento = 'boleto' and t.forma <> 'boleto'
+   and t.pedido_id in (select t2.pedido_id from serramoda.inadimplencias i join serramoda.titulos t2 on t2.id = i.titulo_id);
+set local session_replication_role = origin;
+
 commit;

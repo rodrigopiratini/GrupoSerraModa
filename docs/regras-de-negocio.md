@@ -12,14 +12,34 @@
 ## 2. Dinheiro
 
 1. **O lojista paga direto ao fornecedor.** O shopping não recebe o dinheiro das vendas.
-2. O fornecedor **repassa ao shopping a comissão** (padrão 3%, configurável por fornecedor).
+2. O fornecedor **repassa ao shopping uma taxa sobre as vendas, que depende da forma de pagamento**:
+   **3% em cheque e boleto** (vendas com risco) e **1,5% em Pix, cartão, dinheiro e demais formas**.
+   A taxa fica no cadastro da forma (`formas_pagamento.comissao_pct`) e é gravada no pedido.
 3. O afiliado ganha um percentual (padrão 2%, configurável por afiliado) sobre as compras
    dos lojistas que ele trouxe.
 4. Os percentuais ficam "congelados" no pedido no momento da compra: se a comissão mudar
    depois, os pedidos antigos não mudam.
 5. A plataforma calcula o extrato mensal de comissões por fornecedor e por afiliado.
 
+### 2.1 Fechamento do mês (Shopping → Fechamento do mês)
+No fim do mês cada loja repassa ao shopping:
+**aluguel** + **taxa do shopping** (3% / 1,5% por forma) + **comissão dos guias** que vieram no mês
+(o shopping paga o guia na hora da visita e a loja reembolsa no fechamento)
+**−** as **inadimplências que o shopping cobriu** para a loja no mês (abatidas do repasse).
+O shopping clica em **Cobrar** (congela os valores e abre o WhatsApp com o extrato), depois em **Recebido**.
+**Reabrir** desfaz e recalcula. A loja acompanha em **Financeiro → Fechamento**.
+
+### 2.2 Parcelas
+Uma condição "Boleto 30/60/90" gera, quando o fornecedor confirma o pedido, **3 parcelas iguais**
+que vencem 30, 60 e 90 dias depois da confirmação. A tela de condições monta os prazos
+(número de parcelas, 1ª parcela, intervalo) e mostra um exemplo em reais.
+
 ## 3. Garantia de inadimplência
+
+0. **Cheque e boleto só com guia.** Quem paga a inadimplência no fim é o **guia**: o shopping paga a loja
+   (fluxo de caixa) e **desconta do guia na próxima visita** (Shopping → Afiliados → "Descontar do guia").
+   Por isso, lojista **sem guia** (sem afiliado vinculado e sem guia marcado na venda de balcão)
+   **não pode** comprar em cheque nem boleto — o banco recusa o pedido e as telas escondem a opção.
 
 1. O shopping **garante** as vendas **registradas** no sistema. Venda não registrada perde a garantia.
 2. Toda venda feita pela plataforma já nasce registrada.

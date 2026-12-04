@@ -73,17 +73,17 @@ SM.rota('a/fornecedores', async (tela) => {
       <div><small>Marcas</small><b>${forns.length}</b><span>${forns.filter((f) => f.situacao === 'ativo').length} ativas</span></div>
       <div><small>Premium</small><b>${forns.filter((f) => f.plano === 'premium').length}</b><span>com selo na vitrine</span></div>
       <div><small>Vendas 90 dias</small><b>${SM.compacto(total90)}</b><span>todas as marcas</span></div>
-      <div><small>Comissão média</small><b>${(forns.reduce((t, f) => t + Number(f.comissao_pct), 0) / (forns.length || 1)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</b><span>sobre as vendas</span></div>
+      <div><small>Aluguéis por mês</small><b>${SM.compacto(forns.filter((f) => f.situacao === 'ativo').reduce((t, f) => t + Number(f.aluguel_mensal || 0), 0))}</b><span>marcas ativas</span></div>
     </div>
     <div class="cartao tabela-premium rolagem"><table class="tabela clicavel">
-      <thead><tr><th>Marca</th><th>Local</th><th>Vendas 90 dias</th><th class="num">Produtos</th><th class="num">Comissão</th><th class="num">Cashback</th><th>Situação</th><th></th></tr></thead>
+      <thead><tr><th>Marca</th><th>Local</th><th>Vendas 90 dias</th><th class="num">Produtos</th><th class="num">Aluguel</th><th class="num">Cashback</th><th>Situação</th><th></th></tr></thead>
       <tbody>${forns.map((f) => { const v = vendas[f.id]; return `<tr ${SM.ab('marca', f.id)}>
         <td><div class="celula-nome"><div class="avatar">${SM.foto(f.logo_url, f.nome_fantasia)}</div>
           <div><b>${SM.esc(f.nome_fantasia)}</b>${f.plano === 'premium' ? ' <span class="etiqueta premium">Premium</span>' : ''}<span class="sub">${SM.esc(f.razao_social || '')}</span></div></div></td>
         <td class="pequeno">${SM.esc(f.localizacao || '—')}</td>
         <td style="min-width:170px">${v ? `<b>${SM.compacto(v.valor)}</b><div class="medidor fino"><span style="width:${(Number(v.valor) / maior) * 100}%"></span></div>` : '<span class="suave">—</span>'}</td>
         <td class="num">${f.produtos?.[0]?.count ?? 0}</td>
-        <td class="num">${Number(f.comissao_pct).toLocaleString('pt-BR')}%</td>
+        <td class="num">${SM.reais(f.aluguel_mensal || 0)}</td>
         <td class="num">${Number(f.cashback_pct ?? 1).toLocaleString('pt-BR')}%</td>
         <td><span class="etiqueta ${sit[f.situacao][1]}">${sit[f.situacao][0]}</span></td>
         <td class="direita"><span class="seta-linha">›</span></td></tr>`; }).join('')}</tbody></table></div>`;
@@ -219,10 +219,14 @@ SM.rota('a/garantia', (tela, p) => SM.rotas['a/credito'](tela, p, new URLSearchP
    BLOCO 04 — AFILIADOS (os guias: link de indicação e duas comissões)
    ===================================================================== */
 SM.rota('a/afiliados', async (tela) => {
-  const [p, cadastro] = await Promise.all([
+  const [p, cadastro, descontos] = await Promise.all([
     SM.q(SM.db.rpc('painel_shopping')),
     SM.q(SM.db.from('afiliados').select('id,nome,codigo,whatsapp,comissao_pct,comissao_presencial_pct,situacao').order('nome')),
+    SM.q(SM.db.from('v_guia_descontos').select('*').order('decidida_em', { ascending: false }).limit(300)),
   ]);
+  const pendentes = descontos.filter((d) => !d.descontado_guia_em);
+  const aDescontar = {}; pendentes.forEach((d) => { aDescontar[d.afiliado_id] = (aDescontar[d.afiliado_id] || 0) + Number(d.valor_coberto); });
+  const totDesc = pendentes.reduce((s, d) => s + Number(d.valor_coberto), 0);
   const numeros = Object.fromEntries(p.afiliados.map((a) => [a.id, a]));
   const link = (cod) => `${SM.cfg.endereco}?ref=${encodeURIComponent(cod)}`;
   const msg = (a) => `Olá, ${a.nome}! Este é o seu link de indicação do app Serra Moda: ${link(a.codigo)}\n\n`
@@ -239,11 +243,20 @@ SM.rota('a/afiliados', async (tela) => {
       ${SM.indicador('Afiliados ativos', cadastro.filter((a) => a.situacao === 'ativo').length, '', 'destaque')}
       ${SM.indicador('Lojistas indicados', tot('lojistas'))}
       ${SM.indicador('Vendas via afiliados (12m)', SM.compacto(tot('vendas')))}
-      ${SM.indicador('Comissões a afiliados (12m)', SM.compacto(tot('comissao')))}
+      ${SM.indicador('A descontar dos guias', SM.reais(totDesc), `${pendentes.length} calote(s) coberto(s)`, totDesc ? 'alerta' : '')}
+    </div>
+    <div class="cartao mb"><h2>Descontar do guia na próxima visita</h2>
+      <p class="pequeno suave" style="margin-top:-.3rem">Quando o lojista não paga cheque ou boleto, o shopping paga a loja (fluxo de caixa) e desconta do guia que trouxe o lojista, na próxima visita dele.</p>
+      ${descontos.length ? `<div class="rolagem"><table class="tabela compacta"><thead><tr><th>Guia</th><th>Lojista</th><th>Loja</th><th>Pedido</th><th class="num">Coberto pelo shopping</th><th>Situação</th><th class="sem-ordem"></th></tr></thead><tbody>
+        ${descontos.map((d) => `<tr><td><b>${SM.esc(d.afiliado_nome || 'Sem guia')}</b></td><td>${SM.esc(d.lojista_nome)}</td><td>${SM.esc(d.fornecedor_nome)}</td>
+          <td>nº ${d.pedido_numero}<span class="sub">venceu ${SM.data(d.vencimento)}</span></td><td class="num"><b>${SM.reais(d.valor_coberto)}</b></td>
+          <td>${d.descontado_guia_em ? `<span class="st pago">Descontado</span><span class="sub">${SM.data(d.descontado_guia_em)}</span>` : '<span class="st pendente">A descontar</span>'}</td>
+          <td class="acoes">${d.afiliado_id ? `<button class="botao ${d.descontado_guia_em ? 'secundario' : ''} pequeno" data-desc="${d.id}" data-desfazer="${!!d.descontado_guia_em}">${d.descontado_guia_em ? 'Desfazer' : 'Descontei'}</button>` : ''}</td></tr>`).join('')}
+        </tbody></table></div>` : '<p class="suave">Nenhuma inadimplência coberta até agora.</p>'}
     </div>
     <div class="grade-painel">
       <div class="cartao c12 rolagem"><h2>Afiliados</h2><table class="tabela"><thead><tr><th>Afiliado e link</th><th class="num">Lojistas</th>
-        <th class="num">Vendas 12m</th><th>% app</th><th>% presencial</th><th class="num">Comissão 12m</th><th></th></tr></thead><tbody>
+        <th class="num">Vendas 12m</th><th>% app</th><th>% presencial</th><th class="num">Comissão 12m</th><th class="num">A descontar</th><th></th></tr></thead><tbody>
         ${cadastro.map((a) => { const n = numeros[a.id] || {}; return `<tr>
           <td><b>${SM.esc(a.nome)}</b> <span class="etiqueta">${SM.esc(a.codigo)}</span>${a.situacao !== 'ativo' ? ' <span class="etiqueta erro">suspenso</span>' : ''}
             <br><span class="pequeno suave">${SM.esc(link(a.codigo))}</span></td>
@@ -251,6 +264,7 @@ SM.rota('a/afiliados', async (tela) => {
           <td><input class="entrada" type="number" step="0.5" min="0" max="20" data-pct="comissao_pct" data-id="${a.id}" value="${Number(a.comissao_pct)}" style="width:76px;padding:.3rem .5rem"></td>
           <td><input class="entrada" type="number" step="0.5" min="0" max="20" data-pct="comissao_presencial_pct" data-id="${a.id}" value="${Number(a.comissao_presencial_pct)}" style="width:76px;padding:.3rem .5rem"></td>
           <td class="num"><b>${SM.reais(n.comissao || 0)}</b></td>
+          <td class="num ${aDescontar[a.id] ? 'texto-erro' : 'suave'}">${aDescontar[a.id] ? `− ${SM.reais(aDescontar[a.id])}` : '—'}</td>
           <td class="direita"><div style="display:flex;flex-direction:column;gap:.4rem;align-items:stretch"><button class="botao secundario pequeno" data-copiar="${SM.esc(link(a.codigo))}">Copiar link</button>
             ${SM.linkWhats(a.whatsapp) ? `<a class="botao pequeno" target="_blank" rel="noopener" href="${SM.esc(SM.linkWhats(a.whatsapp, msg(a)))}">Enviar ao afiliado</a>` : ''}</div></td></tr>`; }).join('')}
       </tbody></table>
@@ -266,6 +280,11 @@ SM.rota('a/afiliados', async (tela) => {
       </form>
     </div>`;
 
+  SM.$$('[data-desc]', tela).forEach((b) => b.addEventListener('click', () => SM.ocupado(b, async () => {
+    try { await SM.q(SM.db.rpc('descontar_guia', { p_inadimplencia: b.dataset.desc, p_desfazer: b.dataset.desfazer === 'true' }));
+      SM.aviso(b.dataset.desfazer === 'true' ? 'Desconto desfeito.' : 'Desconto registrado.', 'ok'); SM.mostrarTela(); }
+    catch (e) { SM.erro(e); }
+  })));
   SM.$$('[data-copiar]', tela).forEach((b) => b.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(b.dataset.copiar); SM.aviso('Link de indicação copiado!', 'ok'); }
     catch { SM.aviso(b.dataset.copiar); }
@@ -422,7 +441,7 @@ SM.rota('a/comissoes', async (tela, _p, busca) => {
   const maxC = Number(doMes[0]?.comissao) || 1;
   const exemplo = 1000, ex = exemplo * (taxa || 3) / 100;
 
-  tela.innerHTML = `${SM.cabecalho('Comissões', 'O que cada marca repassa ao shopping pelas vendas do mês.',
+  tela.innerHTML = `${SM.cabecalho('Comissões', 'A taxa do shopping sobre as vendas: 3% em cheque e boleto, 1,5% nas demais formas.',
       `<select class="entrada" id="mes" style="width:auto">${meses.map((m) => `<option value="${m}" ${m === mes ? 'selected' : ''}>${SM.mesCurto(m)}</option>`).join('')}</select>
        <button class="botao secundario" id="csv">Exportar planilha</button>`)}
     <div class="kpis">
@@ -436,12 +455,12 @@ SM.rota('a/comissoes', async (tela, _p, busca) => {
       <div class="cartao c8"><h2>Comissão por mês</h2><div id="g-com"></div></div>
       <div class="cartao c4"><h2>Como funciona</h2>
         <div class="explica-com">
-          <div><span class="passo-n">1</span><span>A marca vende <b>${SM.reais(exemplo)}</b> pelo app ou no balcão.</span></div>
-          <div><span class="passo-n">2</span><span>O shopping fica com <b>${(taxa || 3).toFixed(1)}%</b> = <b>${SM.reais(ex)}</b>.</span></div>
-          <div><span class="passo-n">3</span><span>A marca fica com <b>${SM.reais(exemplo - ex)}</b>. No modelo com guia ficaria com ${SM.reais(exemplo * 0.87)}.</span></div>
+          <div><span class="passo-n">1</span><span><b>3%</b> nas vendas em <b>cheque e boleto</b> (vendas com risco, sempre com guia).</span></div>
+          <div><span class="passo-n">2</span><span><b>1,5%</b> em <b>Pix, cartão, dinheiro</b> e demais formas.</span></div>
+          <div><span class="passo-n">3</span><span>No mês, a taxa média ficou em <b>${taxa.toFixed(2)}%</b>: a cada ${SM.reais(exemplo)} vendidos, ${SM.reais(ex)} são do shopping.</span></div>
         </div>
         ${SM.g.empilhada([{ nome: 'Marca', valor: exemplo - ex, cor: '#00a888' }, { nome: 'Shopping', valor: ex, cor: SM.g.cores[0] }], { formato: SM.reais })}
-        <p class="nota">Pedidos cancelados não geram comissão. A planilha sai pronta para emitir as cobranças.</p></div>
+        <p class="nota">Pedidos cancelados não geram comissão. A cobrança às lojas (aluguel + taxa + guias) é feita em <a href="#/a/fechamento">Fechamento do mês</a>.</p></div>
     </div>
     <div class="cartao tabela-premium rolagem mt"><table class="tabela compacta"><thead><tr><th>Marca</th><th class="num">Pedidos</th><th class="num">Vendas</th><th class="num">Taxa</th><th class="num">Comissão</th><th>Peso no mês</th><th class="num">vs mês anterior</th><th>Situação</th></tr></thead>
       <tbody>${doMes.map((l) => { const ant = anterior[l.fornecedor_id]; const vari = ant ? ((Number(l.comissao) / ant) - 1) * 100 : null; const mc = pctMarca[l.fornecedor_id] || {};
@@ -463,3 +482,169 @@ SM.rota('a/comissoes', async (tela, _p, busca) => {
     a.download = `comissoes-${mes}.csv`; a.click();
   });
 });
+
+/* =====================================================================
+   BLOCO 07 — FECHAMENTO DO MÊS (o que cada loja repassa ao shopping)
+   aluguel + comissão por forma (3% risco / 1,5% demais) + guias − garantias
+   ===================================================================== */
+SM.rota('a/fechamento', async (tela, _p, busca) => {
+  const hoje = new Date();
+  const meses = Array.from({ length: 12 }, (_, i) => new Date(hoje.getFullYear(), hoje.getMonth() - i, 1).toISOString().slice(0, 7));
+  const mes = busca.get('m') || meses[1];                    // abre no último mês fechado
+  const filtro = busca.get('s') || 'todas';
+  const linhas = await SM.q(SM.db.rpc('apuracao_mes', { p_mes: `${mes}-01` }));
+  const n = (v) => Number(v) || 0;
+  const valor = (l) => (l.status ? n(l.total_fechado) : n(l.total));
+  const sit = (l) => (l.status === 'pago' ? 'pago' : l.status === 'cobrado' ? 'cobrado' : 'aberto');
+  const nomeSit = { aberto: 'A cobrar', cobrado: 'Cobrado', pago: 'Pago' };
+  const corSit = { aberto: 'novo', cobrado: 'pendente', pago: 'pago' };
+  const soma = (arr, f) => arr.reduce((s, l) => s + f(l), 0);
+  const tot = {
+    geral: soma(linhas, valor), aluguel: soma(linhas, (l) => n(l.aluguel)), shopping: soma(linhas, (l) => n(l.comissao_shopping)),
+    guias: soma(linhas, (l) => n(l.comissao_guias)), garantias: soma(linhas, (l) => n(l.garantias)),
+    risco: soma(linhas, (l) => n(l.vendas_risco)), outras: soma(linhas, (l) => n(l.vendas_outras)),
+    pago: soma(linhas.filter((l) => l.status === 'pago'), valor),
+  };
+  const cont = { aberto: 0, cobrado: 0, pago: 0 }; linhas.forEach((l) => cont[sit(l)]++);
+  const vis = linhas.filter((l) => filtro === 'todas' || sit(l) === filtro);
+  const pctPago = tot.geral ? (tot.pago / tot.geral) * 100 : 0;
+  const nomeMes = SM.mesCurto(mes);
+
+  const extrato = (l) => [
+    `*Serra Moda — Fechamento de ${nomeMes}*`, `Loja: ${l.nome}`, '',
+    `Aluguel: ${SM.reais(l.aluguel)}`,
+    `Comissão shopping: ${SM.reais(l.comissao_shopping)}`,
+    `   • 3% sobre cheque/boleto (${SM.reais(l.vendas_risco)})`,
+    `   • 1,5% sobre demais formas (${SM.reais(l.vendas_outras)})`,
+    `Comissão dos guias (pagos pelo shopping): ${SM.reais(l.comissao_guias)}`,
+    n(l.garantias) ? `(−) Inadimplência coberta pelo shopping: ${SM.reais(l.garantias)}` : null,
+    '', `*Total a repassar: ${SM.reais(valor(l))}*`,
+  ].filter((x) => x !== null).join('\n');
+
+  tela.innerHTML = `${SM.cabecalho('Fechamento do mês', 'O acerto com cada loja: aluguel, taxa do shopping e comissão dos guias, tudo calculado sozinho.',
+      `<select class="entrada" id="mes" style="width:auto">${meses.map((m) => `<option value="${m}" ${m === mes ? 'selected' : ''}>${SM.mesCurto(m)}</option>`).join('')}</select>
+       <button class="botao secundario" id="csv">Exportar planilha</button>
+       ${cont.aberto ? `<button class="botao" id="cobrar-todas">Cobrar todas (${cont.aberto})</button>` : ''}`)}
+    <div class="kpis">
+      <div class="kpi escuro"><small>A receber das lojas</small><b>${SM.compacto(tot.geral)}</b><span>${linhas.length} lojas • ${nomeMes}</span></div>
+      <div class="kpi"><small>Aluguéis</small><b>${SM.compacto(tot.aluguel)}</b><span>fixo mensal</span></div>
+      <div class="kpi"><small>Taxa do shopping</small><b>${SM.compacto(tot.shopping)}</b><span>3% risco • 1,5% demais</span></div>
+      <div class="kpi"><small>Comissão dos guias</small><b>${SM.compacto(tot.guias)}</b><span>já paga aos guias</span></div>
+      <div class="kpi ${tot.garantias ? 'alerta' : ''}"><small>(−) Garantias</small><b>${SM.compacto(tot.garantias)}</b><span>calotes cobertos no mês</span></div>
+      <div class="kpi ok"><small>Já recebido</small><b>${pctPago.toFixed(0)}%</b><span>${SM.compacto(tot.pago)} • ${cont.pago} de ${linhas.length}</span></div>
+    </div>
+    <div class="grade-painel">
+      <div class="cartao c8"><h2>De onde vem o valor</h2><div id="g-comp"></div>
+        <p class="nota">Vendas do mês: ${SM.reais(tot.risco)} em cheque/boleto (3%) e ${SM.reais(tot.outras)} nas demais formas (1,5%).</p>
+        <h3 class="mt">Total por loja</h3>${SM.g.barrasH(linhas.slice(0, 10).map((l) => ({ nome: l.nome, valor: valor(l), cor: l.status === 'pago' ? '#23693f' : SM.g.cores[0] })), { formato: SM.compacto })}</div>
+      <div class="cartao c4"><h2>Como fechar em 3 passos</h2>
+        <div class="explica-com">
+          <div><span class="passo-n">1</span><span>Confira a conta de cada loja. Clique na linha para ver o detalhe.</span></div>
+          <div><span class="passo-n">2</span><span><b>Cobrar</b> congela os valores e abre o WhatsApp com o extrato pronto para a loja.</span></div>
+          <div><span class="passo-n">3</span><span>Quando a loja pagar, clique em <b>Recebido</b>. Errou? <b>Reabrir</b> recalcula.</span></div>
+        </div>
+        <p class="nota">Inadimplência coberta pelo shopping é abatida do repasse da loja e descontada do guia na próxima visita.</p></div>
+    </div>
+    <div class="abas-tela mt">${[['todas', 'Todas', linhas.length], ['aberto', 'A cobrar', cont.aberto], ['cobrado', 'Cobradas', cont.cobrado], ['pago', 'Pagas', cont.pago]]
+      .map(([k, t, c]) => `<a class="${k === filtro ? 'ativo' : ''}" href="#/a/fechamento?m=${mes}&s=${k}">${t} <span class="suave">${c}</span></a>`).join('')}</div>
+    <div class="cartao tabela-premium rolagem"><table class="tabela compacta"><thead><tr>
+      <th>Loja</th><th class="num">Aluguel</th><th class="num">Taxa shopping</th><th class="num">Guias</th><th class="num">(−) Garantias</th><th class="num">Total</th><th>Situação</th><th class="sem-ordem"></th></tr></thead>
+      <tbody>${vis.map((l) => { const s = sit(l); return `<tr data-fech="${l.fornecedor_id}">
+        <td><div class="celula-nome"><span class="monograma pequeno" style="background:${SM.esc(l.cor || '#1a1416')}">${SM.esc(SM.iniciais(l.nome))}</span><div><b class="sem-quebra">${SM.esc(l.nome)}</b><span class="sub">${l.pedidos} pedidos</span></div></div></td>
+        <td class="num" data-ordem="${n(l.aluguel)}">${SM.reais(l.aluguel)}</td>
+        <td class="num" data-ordem="${n(l.comissao_shopping)}">${SM.reais(l.comissao_shopping)}<span class="sub">3% de ${SM.compacto(l.vendas_risco)} • 1,5% de ${SM.compacto(l.vendas_outras)}</span></td>
+        <td class="num" data-ordem="${n(l.comissao_guias)}">${SM.reais(l.comissao_guias)}</td>
+        <td class="num ${n(l.garantias) ? 'texto-erro' : 'suave'}" data-ordem="${n(l.garantias)}">${n(l.garantias) ? `− ${SM.reais(l.garantias)}` : '—'}</td>
+        <td class="num" data-ordem="${valor(l)}"><b>${SM.reais(valor(l))}</b>${l.status && Math.abs(n(l.total_fechado) - n(l.total)) > 0.01 ? `<span class="sub texto-erro">hoje daria ${SM.reais(l.total)}</span>` : ''}</td>
+        <td data-ordem="${s}"><span class="st ${corSit[s]}">${nomeSit[s]}</span>${l.pago_em ? `<span class="sub">${SM.data(l.pago_em)}</span>` : ''}</td>
+        <td class="acoes"><span class="botoes-linha">
+          ${s === 'aberto' ? `<button class="botao pequeno" data-acao="cobrar" data-id="${l.fornecedor_id}">Cobrar</button>` : ''}
+          ${s !== 'pago' ? `<button class="botao secundario pequeno" data-acao="pago" data-id="${l.fornecedor_id}">Recebido</button>` : ''}
+          ${s === 'cobrado' ? `<button class="botao secundario pequeno" data-acao="whats" data-id="${l.fornecedor_id}">WhatsApp</button>` : ''}
+          ${s !== 'aberto' ? `<button class="botao secundario pequeno" data-acao="reabrir" data-id="${l.fornecedor_id}">Reabrir</button>` : ''}
+        </span></td></tr>`; }).join('') || '<tr><td colspan="8" class="vazio">Nenhuma loja nesta situação.</td></tr>'}</tbody>
+      <tfoot><tr><td><b>${vis.length} loja(s)</b></td><td class="num"><b>${SM.reais(soma(vis, (l) => n(l.aluguel)))}</b></td>
+        <td class="num"><b>${SM.reais(soma(vis, (l) => n(l.comissao_shopping)))}</b></td><td class="num"><b>${SM.reais(soma(vis, (l) => n(l.comissao_guias)))}</b></td><td class="num">− ${SM.reais(soma(vis, (l) => n(l.garantias)))}</td>
+        <td class="num"><b>${SM.reais(soma(vis, valor))}</b></td><td colspan="2"></td></tr></tfoot></table></div>`;
+
+  const desenhar = () => SM.g.empilhada([
+    { nome: 'Aluguel', valor: tot.aluguel, cor: SM.g.cores[0] },
+    { nome: 'Taxa do shopping', valor: tot.shopping, cor: SM.g.cores[1] },
+    { nome: 'Comissão dos guias', valor: tot.guias, cor: SM.g.cores[2] },
+  ], { formato: SM.reais });
+  SM.$('#g-comp').innerHTML = desenhar();
+
+  const porId = Object.fromEntries(linhas.map((l) => [l.fornecedor_id, l]));
+  const acao = (id, a) => SM.q(SM.db.rpc('fechar_mes', { p_mes: `${mes}-01`, p_fornecedor: id, p_acao: a }));
+  const abrirWhats = (l) => {
+    const url = SM.linkWhats(l.whatsapp, extrato(l)) || `https://wa.me/?text=${encodeURIComponent(extrato(l))}`;
+    window.open(url, '_blank', 'noopener');
+  };
+  SM.$('#mes').addEventListener('change', (ev) => SM.ir(`#/a/fechamento?m=${ev.target.value}&s=${filtro}`));
+  SM.$$('[data-acao]', tela).forEach((b) => b.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const l = porId[b.dataset.id];
+    if (b.dataset.acao === 'whats') { abrirWhats(l); return; }
+    if (b.dataset.acao === 'reabrir' && !confirm(`Reabrir o fechamento de ${l.nome}? Os valores voltam a ser recalculados.`)) return;
+    SM.ocupado(b, async () => {
+      try {
+        await acao(l.fornecedor_id, b.dataset.acao);
+        if (b.dataset.acao === 'cobrar') abrirWhats({ ...l, status: 'cobrado', total_fechado: l.total });
+        SM.aviso({ cobrar: 'Cobrança gerada.', pago: 'Pagamento registrado.', reabrir: 'Fechamento reaberto.' }[b.dataset.acao], 'ok');
+        SM.mostrarTela();
+      } catch (e) { SM.erro(e); }
+    });
+  }));
+  SM.$('#cobrar-todas')?.addEventListener('click', (ev) => {
+    const abertas = linhas.filter((l) => !l.status);
+    if (!confirm(`Gerar a cobrança de ${nomeMes} para ${abertas.length} loja(s)? Depois você envia o extrato de cada uma pelo botão WhatsApp.`)) return;
+    SM.ocupado(ev.currentTarget, async () => {
+      try { for (const l of abertas) await acao(l.fornecedor_id, 'cobrar'); SM.aviso(`${abertas.length} cobranças geradas.`, 'ok'); SM.mostrarTela(); }
+      catch (e) { SM.erro(e); }
+    });
+  });
+  SM.$$('tr[data-fech]', tela).forEach((tr) => { tr.classList.add('clicavel'); tr.addEventListener('click', () => SM.abrir('fechamento', `${mes}|${tr.dataset.fech}`)); });
+  SM.$('#csv').addEventListener('click', () => {
+    const br = (v) => String(n(v).toFixed(2)).replace('.', ',');
+    const csv = ['Loja;Aluguel;Vendas cheque/boleto;Vendas demais;Taxa shopping;Guias;Garantias;Total;Situação',
+      ...linhas.map((l) => [l.nome, br(l.aluguel), br(l.vendas_risco), br(l.vendas_outras), br(l.comissao_shopping), br(l.comissao_guias), br(l.garantias), br(valor(l)), nomeSit[sit(l)]].join(';'))].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
+    a.download = `fechamento-${mes}.csv`; a.click();
+  });
+});
+
+// Gaveta: extrato do fechamento de uma loja, com os pedidos que entraram na conta
+SM.detalhes.fechamento = async (valor) => {
+  const [mes, fid] = valor.split('|');
+  const ini = `${mes}-01`, fim = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 1).toISOString().slice(0, 10);
+  const [ap, peds] = await Promise.all([
+    SM.q(SM.db.rpc('apuracao_mes', { p_mes: ini, p_fornecedor: fid })),
+    SM.q(SM.db.from('pedidos').select('id,numero,total,forma_pagamento,comissao_shopping_pct,comissao_afiliado_pct,origem,confirmado_em,lojistas(nome_fantasia)')
+      .eq('fornecedor_id', fid).in('status', ['confirmado', 'em_separacao', 'enviado', 'entregue'])
+      .gte('confirmado_em', `${ini}T03:00:00Z`).lt('confirmado_em', `${fim}T03:00:00Z`).order('confirmado_em').limit(500)),
+  ]);
+  const l = ap[0]; if (!l) throw new Error('Loja não encontrada.');
+  const n = (v) => Number(v) || 0;
+  const total = l.status ? n(l.total_fechado) : n(l.total);
+  return {
+    titulo: `Fechamento • ${l.nome}`,
+    html: `<div class="titulo-tela" style="margin-bottom:.5rem"><h2 style="margin:0">${SM.esc(l.nome)} • ${SM.mesCurto(mes)}</h2>
+        <span class="st ${l.status === 'pago' ? 'pago' : l.status ? 'pendente' : 'novo'}">${l.status === 'pago' ? 'Pago' : l.status ? 'Cobrado' : 'A cobrar'}</span></div>
+      <section class="cartao">
+        ${SM.linhaInfo('Aluguel', SM.reais(l.aluguel))}
+        ${SM.linhaInfo(`Taxa 3% • cheque/boleto (${SM.reais(l.vendas_risco)})`, SM.reais(n(l.vendas_risco) * 0.03))}
+        ${SM.linhaInfo(`Taxa 1,5% • demais formas (${SM.reais(l.vendas_outras)})`, SM.reais(n(l.comissao_shopping) - n(l.vendas_risco) * 0.03))}
+        ${SM.linhaInfo('Comissão dos guias (o shopping já pagou)', SM.reais(l.comissao_guias))}
+        ${n(l.garantias) ? SM.linhaInfo('(−) Inadimplência coberta pelo shopping', `<span class="texto-erro">− ${SM.reais(l.garantias)}</span>`) : ''}
+        <div class="linha-total" style="font-size:1.1rem;border-top:1px solid var(--linha);padding-top:.6rem;margin-top:.4rem"><b>Total a repassar</b><b>${SM.reais(total)}</b></div>
+        ${l.pago_em ? `<p class="nota">Recebido em ${SM.data(l.pago_em)}.</p>` : ''}
+      </section>
+      <section class="cartao mt"><h3>Pedidos do mês (${peds.length})</h3>
+        <table class="tabela compacta"><thead><tr><th>Pedido</th><th>Cliente</th><th>Forma</th><th class="num">Valor</th><th class="num">Taxa</th><th class="num">Guia</th></tr></thead><tbody>
+        ${peds.map((p) => `<tr ${SM.ab('pedido', p.id)}><td>nº ${p.numero}<span class="sub">${SM.data(p.confirmado_em)}</span></td><td>${SM.esc(p.lojistas?.nome_fantasia || '')}</td>
+          <td>${SM.esc(SM.formaInfo(p.forma_pagamento).nome)}</td><td class="num">${SM.reais(p.total)}</td>
+          <td class="num">${n(p.comissao_shopping_pct).toLocaleString('pt-BR')}%</td><td class="num">${n(p.comissao_afiliado_pct) ? `${n(p.comissao_afiliado_pct).toLocaleString('pt-BR')}%` : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="vazio">Sem vendas no mês.</td></tr>'}
+        </tbody></table></section>`,
+  };
+};

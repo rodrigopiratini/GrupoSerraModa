@@ -50,7 +50,7 @@ SM.rota('f/vender', async (tela) => {
         <div class="campo"><label>Guia/afiliado que acompanhou o lojista</label><select id="guia">
           <option value="">Nenhum (lojista veio sozinho)</option>
           ${afiliados.map((a) => `<option value="${a.id}">${SM.esc(a.nome)} — ${Number(a.comissao_presencial_pct)}% presencial</option>`).join('')}</select>
-          <span class="pequeno suave">Com guia presente, vale a comissão presencial dele nesta venda.</span></div>
+          <span class="pequeno suave">Com guia presente, vale a comissão presencial dele. Cheque e boleto só com guia: ele responde pela inadimplência.</span></div>
         <div class="campo"><label>Observação</label><textarea id="obs" rows="2"></textarea></div>
         <button class="botao largo" id="registrar">Registrar venda</button>
         <p class="pequeno suave">A venda gera as parcelas automaticamente e aparece no app do lojista.</p>
@@ -71,9 +71,13 @@ SM.rota('f/vender', async (tela) => {
     const precisaAprovar = fp.garantia && (fp.aprovacao === 'sempre' || (fp.aprovacao === 'acima_limite' && foraDoLimite));
     const el = SM.$('#alerta-credito');
     const cc = cliente?.config || {};
+    const semGuia = fp.garantia && !SM.$('#guia').value && !cliente?.temGuia;
+    SM.$('#registrar').disabled = semGuia;
     SM.$('#entregue').disabled = precisaAprovar;
     if (precisaAprovar) SM.$('#entregue').checked = false;
-    el.innerHTML = (cc.bloqueado ? '<span class="etiqueta erro">Cliente bloqueado nas suas configurações</span><br>' : '')
+    el.innerHTML = (semGuia ? `<span class="etiqueta erro">${SM.esc(fp.nome)} é venda com risco: só com guia. Escolha o guia que acompanhou o lojista ou use Pix, cartão ou dinheiro.</span><br>` : '')
+      + `<span class="pequeno suave">${SM.explicaPrazos(SM.$('#prazos').value, total)}</span><br>`
+      + (cc.bloqueado ? '<span class="etiqueta erro">Cliente bloqueado nas suas configurações</span><br>' : '')
       + (cc.so_a_vista && aPrazo ? '<span class="etiqueta erro">Cliente configurado para comprar só à vista</span><br>' : '')
       + (Number(cc.desconto_pct) > 0 ? `<span class="etiqueta ok">Desconto especial deste cliente: ${Number(cc.desconto_pct)}% (aplique no preço)</span><br>` : '')
       + (precisaAprovar ? `<span class="etiqueta alerta">🔒 ${SM.esc(fp.nome)}: a venda fica aguardando a liberação do shopping. Entregue a mercadoria só depois de liberada.</span><br>`
@@ -86,6 +90,7 @@ SM.rota('f/vender', async (tela) => {
   atualizarResumo();
   SM.$('#prazos').addEventListener('input', atualizarResumo);
   SM.$('#forma').addEventListener('change', atualizarResumo);
+  SM.$('#guia').addEventListener('change', atualizarResumo);
 
   SM.$('#s-prod').addEventListener('change', (ev) => {
     const p = produtos.find((x) => x.id === ev.target.value);
@@ -120,6 +125,7 @@ SM.rota('f/vender', async (tela) => {
         cliente = { id: novoId, nome_fantasia: nome || cnpj, situacao: 'pendente' };
       }
       credito = await SM.q(SM.db.rpc('resumo_credito', { p_lojista: cliente.id }));
+      cliente.temGuia = await SM.q(SM.db.rpc('pode_comprar_com_risco', { p_lojista: cliente.id })).catch(() => false);
       cliente.config = await SM.q(SM.db.from('cliente_condicoes').select('*').eq('fornecedor_id', f.id).eq('lojista_id', cliente.id).maybeSingle()).catch(() => null);
       mostrarCliente(); atualizarResumo();
     } catch (e) { SM.erro(e); }
@@ -146,11 +152,11 @@ SM.rota('f/vender', async (tela) => {
    comissões e as condições de pagamento que a marca aceita)
    ===================================================================== */
 SM.abasFinForn = [['geral', 'Visão geral'], ['receber', 'A receber'], ['vencidos', 'Em atraso'], ['recebidos', 'Recebidos'],
-  ['garantia', 'Garantia'], ['comissoes', 'Comissões'], ['condicoes', 'Condições de pagamento']];
+  ['garantia', 'Garantia'], ['fechamento', 'Fechamento'], ['condicoes', 'Condições de pagamento']];
 
 SM.rota('f/financeiro', async (tela, _p, busca) => {
   const f = SM.estado.fornecedor;
-  const aba = busca.get('f') || 'geral';
+  const aba = busca.get('f') === 'comissoes' ? 'fechamento' : (busca.get('f') || 'geral');
   const [titulos, comissoes, garantias, conds] = await Promise.all([
     SM.q(SM.db.from('v_titulos').select('*').eq('fornecedor_id', f.id).neq('situacao', 'cancelado').order('vencimento').limit(5000)),
     SM.q(SM.db.from('v_comissoes_shopping').select('*').eq('fornecedor_id', f.id).order('competencia', { ascending: false }).limit(12)),
@@ -183,7 +189,7 @@ SM.rota('f/financeiro', async (tela, _p, busca) => {
       <div class="kpi"><small>Entra em 30 dias</small><b>${SM.compacto(soma(em30))}</b><span>${em30.length} parcelas</span></div>
       <div class="kpi ${vencidos.length ? 'erro' : 'ok'} clicavel" data-ir="#/f/financeiro?f=vencidos"><small>Em atraso</small><b>${SM.compacto(soma(vencidos))}</b><span>${pctAtraso.toFixed(1)}% da carteira</span></div>
       <div class="kpi"><small>Recebido no mês</small><b>${SM.compacto(soma(recMes, 'valor_pago'))}</b><span>${recMes.length} parcelas • mês passado ${SM.compacto(soma(recAnt, 'valor_pago'))}</span></div>
-      <div class="kpi"><small>Comissão do mês</small><b>${SM.compacto(comMes?.comissao || 0)}</b><span>sobre ${SM.compacto(comMes?.vendas || 0)} vendidos</span></div>
+      <div class="kpi clicavel" data-ir="#/f/financeiro?f=fechamento"><small>Taxa do shopping</small><b>${SM.compacto(comMes?.comissao || 0)}</b><span>3% risco • 1,5% demais</span></div>
       <div class="kpi ok clicavel" data-ir="#/f/financeiro?f=garantia"><small>Coberto pela garantia</small><b>${SM.compacto(coberto)}</b><span>calotes pagos pelo shopping</span></div>
     </div>
     <div class="abas-tela">${SM.abasFinForn.map(([k, n]) => `<a class="${k === aba ? 'ativo' : ''}" href="#/f/financeiro?f=${k}">${n}${contagem[k] ? ` <span class="suave">${contagem[k]}</span>` : ''}</a>`).join('')}</div>`;
@@ -261,56 +267,116 @@ SM.rota('f/financeiro', async (tela, _p, busca) => {
   }
 
   /* ---------- Comissões ---------- */
-  else if (aba === 'comissoes') {
-    const ord = comissoes.slice().reverse();
-    const vendas = ord.reduce((s, c) => s + Number(c.vendas), 0), com = ord.reduce((s, c) => s + Number(c.comissao), 0);
+  /* ---------- Fechamento com o shopping (aluguel + taxa por forma + guias − garantias) ---------- */
+  else if (aba === 'fechamento') {
+    const ini = (m) => `${m}-01`;
+    const [apAnt, apAtual, historico] = await Promise.all([
+      SM.q(SM.db.rpc('apuracao_mes', { p_mes: ini(mesAnt), p_fornecedor: f.id })),
+      SM.q(SM.db.rpc('apuracao_mes', { p_mes: ini(mes), p_fornecedor: f.id })),
+      SM.q(SM.db.from('fechamentos').select('*').eq('fornecedor_id', f.id).order('competencia', { ascending: false }).limit(24)),
+    ]);
+    const n = (v) => Number(v) || 0;
+    const conta = (a, m, parcial) => {
+      if (!a) return '<p class="suave">Sem dados.</p>';
+      const total = a.status ? n(a.total_fechado) : n(a.total);
+      const sit = a.status === 'pago' ? '<span class="st pago">Pago</span>' : a.status ? '<span class="st pendente">Cobrado</span>' : parcial ? '<span class="st novo">Parcial</span>' : '<span class="st novo">A fechar</span>';
+      return `<div class="linha-flex"><h2 style="margin:0">${SM.mesCurto(m)}</h2><span class="espaco"></span>${sit}</div>
+        ${SM.linhaInfo('Aluguel', SM.reais(a.aluguel))}
+        ${SM.linhaInfo(`Taxa 3% • cheque/boleto (${SM.compacto(a.vendas_risco)})`, SM.reais(n(a.vendas_risco) * 0.03))}
+        ${SM.linhaInfo(`Taxa 1,5% • demais formas (${SM.compacto(a.vendas_outras)})`, SM.reais(n(a.comissao_shopping) - n(a.vendas_risco) * 0.03))}
+        ${SM.linhaInfo('Comissão dos guias (paga pelo shopping)', SM.reais(a.comissao_guias))}
+        ${n(a.garantias) ? SM.linhaInfo('(−) Calotes que o shopping cobriu', `<span class="texto-ok">− ${SM.reais(a.garantias)}</span>`) : ''}
+        <div class="linha-total" style="font-size:1.08rem;border-top:1px solid var(--linha);padding-top:.6rem;margin-top:.4rem"><b>${parcial ? 'Até agora' : 'Total a repassar'}</b><b>${SM.reais(total)}</b></div>
+        ${a.pago_em ? `<p class="nota">Pago em ${SM.data(a.pago_em)}.</p>` : ''}`;
+    };
     tela.innerHTML = `${cabeca}
-      <div class="grade-painel">
-        <div class="cartao c8"><h2>Vendas e comissão por mês</h2><div id="g-com"></div></div>
-        <div class="cartao c4"><h2>Quanto custa vender aqui</h2>
-          <div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">
-            <div class="kpi"><small>Taxa efetiva</small><b>${vendas ? ((com / vendas) * 100).toFixed(1) : '0'}%</b><span>comissão ÷ vendas</span></div>
-            <div class="kpi ok"><small>Economia</small><b>${SM.compacto(vendas * 0.13 - com)}</b><span>vs. modelo com guia</span></div></div>
-          ${SM.g.empilhada([{ nome: 'Fica com você', valor: vendas - com, cor: '#00a888' }, { nome: 'Comissão', valor: com, cor: SM.g.cores[0] }])}
-          <p class="nota">No modelo antigo você pagaria cerca de 13% (3% shopping + 10% guia). Comissão de afiliado, quando houver, é descontada à parte.</p></div>
+      <div class="grade-painel topo-alinhado">
+        <div class="cartao c4">${conta(apAnt[0], mesAnt, false)}</div>
+        <div class="cartao c4">${conta(apAtual[0], mes, true)}</div>
+        <div class="cartao c4"><h2>Como é o acerto</h2>
+          <div class="explica-com">
+            <div><span class="passo-n">1</span><span><b>Aluguel</b> fixo do mês.</span></div>
+            <div><span class="passo-n">2</span><span><b>Taxa do shopping:</b> 3% nas vendas em cheque e boleto e 1,5% em Pix, cartão, dinheiro e demais.</span></div>
+            <div><span class="passo-n">3</span><span><b>Guias:</b> o shopping paga o guia na visita e você repassa no fechamento.</span></div>
+            <div><span class="passo-n">4</span><span><b>Calotes</b> cobertos pelo shopping já vêm abatidos.</span></div>
+          </div></div>
+        <div class="cartao c12"><h2>Vendas e taxa do shopping por mês</h2><div id="g-com"></div></div>
       </div>
-      <div class="cartao tabela-premium rolagem"><table class="tabela compacta clicavel"><thead><tr><th>Mês</th><th class="num">Pedidos</th><th class="num">Vendas</th>
-        <th class="num">Comissão</th><th class="num">Taxa</th><th class="num">Com guia (13%)</th><th class="num">Economia</th></tr></thead><tbody>${comissoes.map((c) => `<tr ${SM.ab('lista', 'mes:' + c.competencia.slice(0, 7))}>
-        <td data-ordem="${c.competencia}"><b>${SM.mesCurto(c.competencia.slice(0, 7))}</b></td><td class="num">${c.pedidos}</td><td class="num">${SM.reais(c.vendas)}</td><td class="num">${SM.reais(c.comissao)}</td>
-        <td class="num">${Number(c.vendas) ? ((c.comissao / c.vendas) * 100).toFixed(1) : 0}%</td>
-        <td class="num suave">${SM.reais(c.vendas * 0.13)}</td><td class="num texto-ok"><b>${SM.reais(c.vendas * 0.13 - c.comissao)}</b></td></tr>`).join('')}</tbody></table>
-        ${comissoes.length ? '' : SM.vazio('Ainda sem comissões.')}</div>`;
+      <div class="cartao tabela-premium rolagem mt"><h2>Fechamentos anteriores</h2><table class="tabela compacta"><thead><tr><th>Mês</th><th class="num">Aluguel</th><th class="num">Taxa shopping</th><th class="num">Guias</th><th class="num">(−) Garantias</th><th class="num">Total</th><th>Situação</th></tr></thead><tbody>
+        ${historico.map((h) => `<tr><td data-ordem="${h.competencia}"><b>${SM.mesCurto(h.competencia.slice(0, 7))}</b></td><td class="num">${SM.reais(h.aluguel)}</td><td class="num">${SM.reais(h.comissao_shopping)}</td>
+          <td class="num">${SM.reais(h.comissao_guias)}</td><td class="num">${n(h.garantias) ? `− ${SM.reais(h.garantias)}` : '—'}</td><td class="num"><b>${SM.reais(h.total)}</b></td>
+          <td>${h.status === 'pago' ? `<span class="st pago">Pago</span><span class="sub">${SM.data(h.pago_em)}</span>` : '<span class="st pendente">Cobrado</span>'}</td></tr>`).join('')
+          || '<tr><td colspan="7" class="vazio">O shopping ainda não fechou nenhum mês com você.</td></tr>'}
+      </tbody></table></div>`;
+    const ord = comissoes.slice().reverse();
     const desenhar = () => SM.g.barras(SM.$('#g-com'), ord.map((c) => ({ rotulo: SM.mesCurto(c.competencia.slice(0, 7)), a: Number(c.vendas) - Number(c.comissao), b: Number(c.comissao) })),
-      { series: ['Fica com você', 'Comissão'] });
+      { series: ['Fica com você', 'Taxa do shopping'], altura: 200 });
     desenhar(); SM.g.aoRedimensionar(desenhar);
   }
 
-  /* ---------- Condições de pagamento (antes ficava em Minha loja) ---------- */
+  /* ---------- Condições de pagamento: formas, parcelas e taxa do shopping ---------- */
   else if (aba === 'condicoes') {
+    const taxa = (cod) => { const fp = SM.formaInfo(cod); return Number(fp.comissao_pct ?? (fp.garantia ? 3 : 1.5)); };
+    const fmtPct = (n) => `${n.toLocaleString('pt-BR')}%`;
+    const curto = (pz) => { const d = SM.diasPrazos(pz); return !d.length || (d.length === 1 && d[0] === 0) ? 'À vista' : `${d.length}x • ${d.join(', ')} dias`; };
     tela.innerHTML = `${cabeca}
-      <div class="cartao tabela-premium rolagem"><table class="tabela compacta">
-        <thead><tr><th>Forma</th><th>Prazos</th><th>Para quem</th><th>Descrição</th><th>Situação</th><th class="sem-ordem"></th></tr></thead><tbody>
-        ${conds.map((c) => `<tr><td><b>${SM.esc(SM.nomes.forma[c.forma] || c.forma)}</b></td><td>${SM.esc(SM.textoCondicao(c.forma, c.prazos))}</td>
-          <td>${c.lojista_id ? `<span class="etiqueta ok">${SM.esc(c.lojistas?.nome_fantasia || 'cliente')}</span>` : '<span class="suave">todos</span>'}</td>
-          <td class="pequeno suave">${SM.esc(c.descricao || '')}</td><td><span class="st ${c.ativo ? 'entregue' : ''}">${c.ativo ? 'Ativa' : 'Pausada'}</span></td>
-          <td class="acoes"><button class="botao secundario pequeno" data-cond="${c.id}" data-ativo="${c.ativo}">${c.ativo ? 'Pausar' : 'Ativar'}</button></td></tr>`).join('')}
-        </tbody></table>
-        <form id="f-cond" class="linha-flex mt">
-          ${SM.selectForma('forma', 'pix', f.id, 'class="entrada" style="width:auto"')}
-          <input class="entrada" name="prazos" value="30/60/90" style="width:130px" title="Dias separados por barra; 0 = à vista">
-          <input class="entrada" name="descricao" placeholder="Descrição (opcional)" style="flex:1;min-width:180px">
-          <input class="entrada" name="cnpj" placeholder="CNPJ (só condição especial)" style="width:210px">
-          <button class="botao">Adicionar</button>
-        </form></div>
-      <p class="nota">"Todos" aparece a qualquer lojista; com CNPJ, só para aquele cliente. A prazo respeita o limite pré-aprovado pelo shopping. Cheque sempre passa pela liberação do shopping; boleto só quando passa do limite. Descontos por cliente ficam em Clientes › cliente › Configurações.</p>`;
+      <div class="grade-painel topo-alinhado">
+      <form id="f-cond" class="cartao c4"><h2>Nova condição de pagamento</h2>
+        <div class="campo"><label>Forma</label>${SM.selectForma('forma', 'boleto', f.id)}</div>
+        <div class="campo"><label>Parcelas</label><div class="seletor-situacao" id="n-parc">${[1, 2, 3, 4, 5, 6].map((n) =>
+          `<label><input type="radio" name="n" value="${n}" ${n === 3 ? 'checked' : ''}><span>${n === 1 ? '1x' : `${n}x`}</span></label>`).join('')}</div></div>
+        <div class="grade-campos">
+          <div class="campo"><label>1ª parcela em (dias)</label><input name="primeira" type="number" min="0" max="180" value="30"><span class="pequeno suave">0 = à vista</span></div>
+          <div class="campo"><label>Depois, a cada (dias)</label><input name="intervalo" type="number" min="1" max="90" value="30"></div>
+        </div>
+        <div class="campo"><label>Vencimentos (pode ajustar)</label><input name="prazos" value="30/60/90"><span class="pequeno suave">Dias depois da confirmação, separados por barra.</span></div>
+        <div class="previa-prazos" id="previa-prazos"></div>
+        <div class="campo"><label>Descrição para o lojista (opcional)</label><input name="descricao" placeholder="Ex.: sujeito ao limite de crédito"></div>
+        <div class="campo"><label>Só para um cliente? (CNPJ, opcional)</label><input name="cnpj" placeholder="Deixe vazio para valer para todos"></div>
+        <button class="botao largo">Adicionar condição</button>
+      </form>
+      <div class="c8 coluna-cartoes">
+        <div class="cartao tabela-premium rolagem"><h2>Condições que você aceita</h2><table class="tabela compacta">
+          <thead><tr><th>Condição</th><th>Como fica</th><th class="num">Taxa shopping</th><th>Para quem</th><th>Situação</th><th class="sem-ordem"></th></tr></thead><tbody>
+          ${conds.map((c) => { const fp = SM.formaInfo(c.forma); return `<tr><td><b>${SM.esc(SM.textoCondicao(c.forma, c.prazos))}</b>${c.descricao ? `<span class="sub">${SM.esc(c.descricao)}</span>` : ''}</td>
+            <td class="pequeno">${SM.esc(curto(c.prazos))}${fp.garantia ? '<span class="sub texto-erro">com risco: só com guia</span>' : ''}</td>
+            <td class="num">${fmtPct(taxa(c.forma))}</td>
+            <td>${c.lojista_id ? `<span class="etiqueta ok">${SM.esc(c.lojistas?.nome_fantasia || 'cliente')}</span>` : '<span class="suave">todos</span>'}</td>
+            <td><span class="st ${c.ativo ? 'entregue' : ''}">${c.ativo ? 'Ativa' : 'Pausada'}</span></td>
+            <td class="acoes"><button class="botao secundario pequeno" data-cond="${c.id}" data-ativo="${c.ativo}">${c.ativo ? 'Pausar' : 'Ativar'}</button></td></tr>`; }).join('')}
+          </tbody></table></div>
+        <div class="cartao"><h2>Como funciona</h2>
+          <div class="explica-com">
+            <div><span class="passo-n">1</span><span><b>Parcelas:</b> "30/60/90" divide o pedido em <b>3 parcelas iguais</b>, que vencem 30, 60 e 90 dias depois que você confirma o pedido. Elas aparecem sozinhas no seu Financeiro e no do lojista.</span></div>
+            <div><span class="passo-n">2</span><span><b>Taxa do shopping:</b> ${fmtPct(3)} em cheque e boleto (vendas com risco) e ${fmtPct(1.5)} em Pix, cartão, dinheiro e demais formas. É cobrada no fechamento do mês.</span></div>
+            <div><span class="passo-n">3</span><span><b>Cheque e boleto só com guia:</b> se o lojista não pagar, o shopping cobre você e desconta do guia. Sem guia, essas formas não aparecem para o lojista.</span></div>
+          </div></div>
+      </div></div>`;
+    const fm = SM.$('#f-cond');
+    const montar = () => {
+      const n = Number(fm.n.value), p1 = Math.max(0, Number(fm.primeira.value) || 0), iv = Math.max(1, Number(fm.intervalo.value) || 30);
+      fm.prazos.value = n === 1 ? String(p1) : Array.from({ length: n }, (_, i) => p1 + i * iv).join('/');
+      previa();
+    };
+    const previa = () => {
+      const fp = SM.formaInfo(fm.forma.value);
+      SM.$('#previa-prazos').innerHTML = `<b>${SM.esc(SM.textoCondicao(fm.forma.value, fm.prazos.value))}</b><br>
+        Exemplo: pedido de R$ 3.000,00 → ${SM.esc(SM.explicaPrazos(fm.prazos.value, 3000))}<br>
+        <span class="suave">Taxa do shopping nesta forma: ${fmtPct(taxa(fm.forma.value))}${fp.garantia ? ' • venda com risco: só para lojistas com guia' : ''}</span>`;
+    };
+    ['n', 'primeira', 'intervalo'].forEach((k) => fm.querySelectorAll(`[name=${k}]`).forEach((i) => i.addEventListener('input', montar)));
+    fm.addEventListener('change', (ev) => { if (ev.target.name === 'n') montar(); else previa(); });
+    fm.prazos.addEventListener('input', previa);
+    montar();
     SM.$$('[data-cond]', tela).forEach((b) => b.addEventListener('click', async () => {
       try { await SM.q(SM.db.from('condicoes_pagamento').update({ ativo: b.dataset.ativo !== 'true' }).eq('id', b.dataset.cond)); SM.mostrarTela(); }
       catch (e) { SM.erro(e); }
     }));
-    SM.$('#f-cond').addEventListener('submit', (ev) => {
+    fm.addEventListener('submit', (ev) => {
       ev.preventDefault();
-      const d = Object.fromEntries(new FormData(ev.target));
-      SM.ocupado(SM.$('button', ev.target), async () => {
+      const d = Object.fromEntries(new FormData(fm));
+      const prazos = SM.diasPrazos(d.prazos).join('/') || '0';
+      SM.ocupado(SM.$('button:not([type])', fm), async () => {
         try {
           let lojista = null;
           if (d.cnpj.trim()) {
@@ -318,8 +384,7 @@ SM.rota('f/financeiro', async (tela, _p, busca) => {
             if (!r.length) throw new Error('CNPJ não encontrado. O lojista precisa estar cadastrado.');
             lojista = r[0].id;
           }
-          await SM.q(SM.db.from('condicoes_pagamento').insert({ fornecedor_id: f.id, lojista_id: lojista, forma: d.forma,
-            prazos: d.prazos.replace(/\s/g, '') || '0', descricao: d.descricao || null }));
+          await SM.q(SM.db.from('condicoes_pagamento').insert({ fornecedor_id: f.id, lojista_id: lojista, forma: d.forma, prazos, descricao: d.descricao || null }));
           SM.aviso('Condição adicionada!', 'ok'); SM.mostrarTela();
         } catch (e) { SM.erro(e); }
       });

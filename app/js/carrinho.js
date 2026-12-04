@@ -98,6 +98,7 @@ SM.rota('carrinho', async (tela) => {
     const liberavel = fp.garantia && fp.aprovacao !== 'nunca';   // acima do limite, vai para a liberação do shopping
     let motivo = '', dica = '';
     if (g.cc.bloqueado) motivo = 'marca não está atendendo sua loja pelo app';
+    else if (fp.garantia && !l.afiliado_id) motivo = `${fp.nome} só para lojas que vêm com guia (o guia responde pela inadimplência)`;
     else if (aPrazo && g.cc.so_a_vista) motivo = 'com esta marca sua loja compra só à vista';
     else if (aPrazo && l.bloqueio_prazo) motivo = 'compras a prazo suspensas pelo shopping';
     else if (aPrazo && credito.pendencia) motivo = 'bloqueado por título em atraso';

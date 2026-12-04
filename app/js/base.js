@@ -118,7 +118,8 @@ SM.ehAPrazo = (prazos) => String(prazos || '0').split('/').some((d) => Number(d)
 SM.textoCondicao = (forma, prazos) => {
   const nome = SM.nomes.forma[forma] || forma;
   if (!SM.ehAPrazo(prazos)) return `${nome} à vista`;
-  return `${nome} ${String(prazos).split('/').map((d) => d.trim()).join('/')} dias`;
+  const dias = String(prazos).split('/').map((d) => d.trim()).filter(Boolean);
+  return dias.length > 1 ? `${nome} ${dias.length}x (${dias.join('/')} dias)` : `${nome} ${dias[0]} dias`;
 };
 
 
@@ -224,6 +225,7 @@ SM.icones = {
   formas: 'M2 7h20v12H2zM2 11h20M6 15h4M16 3l3 4M8 3 5 7',
   credito: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4',
   comissoes: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+  fechamento: 'M8 2v4M16 2v4M3 8h18M3 4h18v17H3zM8 14l3 3 5-6',
 };
 SM.svgIcone = (nome) => `<svg viewBox="0 0 24 24"><path d="${SM.icones[nome] || SM.icones.inicio}"/></svg>`;
 
@@ -235,7 +237,7 @@ SM.portais = {
            ['clientes', 'Clientes'], ['financeiro', 'Financeiro'], ['marketing', 'Marketing'], ['loja', 'Minha loja']] },
   admin: { nome: 'Shopping', sub: 'Gestão do shopping', prefixo: 'a/', inicio: 'painel',
     menu: [['painel', 'Painel'], ['credito', 'Crédito e liberação', 'Crédito'], ['lojistas', 'Lojistas'], ['fornecedores', 'Fornecedores', 'Marcas'],
-           ['afiliados', 'Afiliados'], ['marketing', 'Marketing'], ['comissoes', 'Comissões']] },
+           ['afiliados', 'Afiliados'], ['marketing', 'Marketing'], ['comissoes', 'Comissões'], ['fechamento', 'Fechamento do mês', 'Fechamento']] },
 };
 
 // Quais portais esta pessoa pode usar
@@ -385,3 +387,16 @@ document.addEventListener('input', (ev) => {
   const d = el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
   el.value = d ? SM.moeda.formatar(Number(d) / 100) : '';
 });
+
+
+/* =====================================================================
+   BLOCO 99 — PRAZOS EM PORTUGUÊS CLARO ("30/60/90" vira 3 parcelas)
+   ===================================================================== */
+SM.diasPrazos = (prazos) => String(prazos || '0').split('/').map((d) => parseInt(d, 10)).filter((d) => !Number.isNaN(d));
+SM.explicaPrazos = (prazos, total = 0) => {
+  const dias = SM.diasPrazos(prazos);
+  if (!dias.length || (dias.length === 1 && dias[0] === 0)) return 'À vista: 1 parcela, vence no dia da venda.';
+  const n = dias.length, lista = dias.length > 1 ? `${dias.slice(0, -1).join(', ')} e ${dias[dias.length - 1]}` : `${dias[0]}`;
+  const valor = Number(total) ? ` de ${SM.reais(Number(total) / n)}` : ' iguais';
+  return `${n === 1 ? '1 parcela' : `${n} parcelas`}${valor}, vencendo ${lista} dias depois da confirmação do pedido.`;
+};

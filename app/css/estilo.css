@@ -988,9 +988,13 @@ body[data-portal="fornecedor"] .busca-topo, body[data-portal="admin"] .busca-top
 .progresso-etapas i.feito { background: var(--cor-st, var(--destaque)); }
 
 /* Abas da tela (segmentado) */
-.abas-tela { display: inline-flex; gap: 2px; background: #efebe7; border-radius: 12px; padding: 3px; margin-bottom: 1rem; flex-wrap: wrap; }
-.abas-tela a, .abas-tela button { border: 0; background: none; font: inherit; font-size: .84rem; font-weight: 500; color: #5c5356; padding: .45rem .9rem; border-radius: 9px; text-decoration: none; cursor: pointer; white-space: nowrap; }
-.abas-tela a.ativo, .abas-tela button.ativo { background: #fff; color: #141113; font-weight: 600; box-shadow: 0 1px 3px rgba(20,17,19,.12); }
+.abas-tela { display: flex; gap: .35rem; background: #fff; border: 1px solid var(--linha); border-radius: 14px; padding: .35rem; margin-bottom: 1.25rem; flex-wrap: wrap; box-shadow: 0 1px 2px rgba(20,17,19,.05), 0 6px 18px -12px rgba(20,17,19,.18); width: fit-content; max-width: 100%; }
+.abas-tela a, .abas-tela button { border: 0; background: none; font: inherit; font-size: .9rem; font-weight: 600; letter-spacing: .01em; color: #3d3538; padding: .6rem 1.1rem; border-radius: 10px; text-decoration: none; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; display: inline-flex; align-items: center; gap: .4rem; }
+.abas-tela a:hover, .abas-tela button:hover { background: #f3efea; color: #141113; }
+.abas-tela a.ativo, .abas-tela button.ativo { background: #141113; color: #fff; box-shadow: 0 4px 12px -4px rgba(20,17,19,.45); }
+.abas-tela a .suave, .abas-tela button .suave { display: inline-block; min-width: 1.5em; padding: .05rem .45rem; border-radius: 999px; background: #efe9e3; color: #5c5356; font-size: .74rem; font-weight: 600; text-align: center; }
+.abas-tela a.ativo .suave, .abas-tela button.ativo .suave { background: rgba(255,255,255,.18); color: #fff; }
+@media (max-width: 700px) { .abas-tela { flex-wrap: nowrap; overflow-x: auto; width: 100%; } }
 .abas-tela .n { display: inline-block; min-width: 1.4em; margin-left: .35rem; padding: 0 .4rem; border-radius: 999px; background: var(--destaque); color: #fff; font-size: .7rem; text-align: center; }
 
 /* Gráficos novos: rosca, mapa de calor, barras horizontais, faixa empilhada, faísca */
@@ -1114,3 +1118,9 @@ tr[data-href]:hover { background: #faf4f7; }
 .explica-com .passo-n { flex: none; }
 .campanha-info .botao.pequeno { white-space: nowrap; }
 .botoes-linha { display: inline-flex; gap: .4rem; flex: none; }
+
+/* ---------- Condições de pagamento: prévia das parcelas ---------- */
+.previa-prazos { background: #f7f4ef; border: 1px solid var(--linha); border-left: 3px solid #141113; border-radius: 10px; padding: .75rem 1rem; font-size: .88rem; line-height: 1.55; margin: .25rem 0 1rem; }
+.sem-quebra { white-space: nowrap; }
+.cartao .linha-total { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .3rem 0; }
+.cartao .linha-total > span:last-child, .cartao .linha-total > b:last-child { white-space: nowrap; text-align: right; }

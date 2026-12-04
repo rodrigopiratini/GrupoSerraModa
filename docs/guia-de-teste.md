@@ -250,6 +250,17 @@ Marque ✅ ou ❌ em cada item. Se algo der errado, tire um print e me mande diz
 
 ---
 
+### Novas regras (taxa por forma, guia, fechamento)
+1. **Fornecedor → Financeiro → Condições de pagamento:** escolha Boleto, 3x, 1ª parcela em 30, a cada 30.
+   Veja a prévia "pedido de R$ 3.000 → 3 parcelas de R$ 1.000". Adicione.
+2. **Fornecedor → Venda no balcão:** busque um lojista sem guia, escolha Boleto: o botão fica bloqueado com o aviso.
+   Marque um guia na venda e o botão libera.
+3. **Shopping → Fechamento do mês:** abra o mês passado, clique numa loja para ver o extrato, clique em **Cobrar**
+   (abre o WhatsApp), depois em **Recebido**. Use **Reabrir** para voltar.
+4. **Shopping → Afiliados:** em "Descontar do guia na próxima visita", clique em **Descontei**.
+5. **Fornecedor → Financeiro → Fechamento:** a loja vê a conta do mês passado, a parcial do mês e o histórico.
+6. **Shopping → Fornecedores → (marca) → Comercial:** altere o **Aluguel mensal**.
+
 ## PARTE 4 — O QUE AINDA NÃO EXISTE (para não estranhar no teste)
 | Item | Situação |
 |---|---|
