@@ -107,6 +107,16 @@ Projeto Supabase **EasyAPP - Fábrica**, pasta (schema) **`serramoda`**.
 | `apuracao_mes(mes, fornecedor)` | Calcula aluguel + taxa + guias − garantias de cada loja (shopping vê todas, loja vê a sua) |
 | `fechar_mes(mes, fornecedor, 'cobrar'/'pago'/'reabrir')` | Gera a cobrança, marca recebido ou reabre (só shopping) |
 
+## Migração 017 — acerto do guia e taxas
+| Objeto | O que faz |
+|---|---|
+| tabela `acertos_guia` | Um registro por acerto de visita: comissões pagas, descontos, líquido |
+| `pedidos.acerto_guia_id` / `inadimplencias.acerto_guia_id` | Em qual acerto a comissão foi paga / o calote foi descontado |
+| `acerto_guia_pendente(afiliado)` | Comissões ainda não pagas e inadimplências ainda não descontadas de cada guia |
+| `registrar_acerto_guia(afiliado, obs)` / `desfazer_acerto_guia(id)` | Fecha ou desfaz o acerto da visita (só shopping) |
+| `apuracao_mes` (nova versão) | Fechamento da loja sem abater inadimplência |
+| `salvar_taxa_forma(codigo, pct)` | Shopping altera a taxa de uma forma de pagamento |
+
 ## Quem vê o quê (resumo)
 - **Lojista:** só o próprio cadastro, carrinho, pedidos e títulos.
 - **Fornecedor:** só os próprios produtos, pedidos e títulos, e os lojistas que já compraram dele.

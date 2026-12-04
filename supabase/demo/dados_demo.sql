@@ -1349,4 +1349,20 @@ update serramoda.titulos t set forma = 'boleto'
    and t.pedido_id in (select t2.pedido_id from serramoda.inadimplencias i join serramoda.titulos t2 on t2.id = i.titulo_id);
 set local session_replication_role = origin;
 
+-- Demo 017: acertos antigos dos guias (um por mês), deixando pendentes as vendas desde 20/11/2026
+insert into serramoda.acertos_guia (afiliado_id, data, comissao, descontos, liquido, pedidos, observacao)
+select p.afiliado_id, (date_trunc('month', p.confirmado_em) + interval '1 month - 1 day')::date,
+       round(sum(p.total * p.comissao_afiliado_pct / 100), 2), 0, round(sum(p.total * p.comissao_afiliado_pct / 100), 2), count(*),
+       'Acerto das visitas do mês (histórico)'
+  from serramoda.pedidos p
+ where p.afiliado_id is not null and p.acerto_guia_id is null and coalesce(p.comissao_afiliado_pct, 0) > 0
+   and p.status in ('confirmado','em_separacao','enviado','entregue') and p.confirmado_em < '2026-11-20'
+ group by p.afiliado_id, date_trunc('month', p.confirmado_em);
+update serramoda.pedidos p set acerto_guia_id = g.id
+  from serramoda.acertos_guia g
+ where g.afiliado_id = p.afiliado_id and g.observacao = 'Acerto das visitas do mês (histórico)'
+   and g.data = (date_trunc('month', p.confirmado_em) + interval '1 month - 1 day')::date
+   and p.acerto_guia_id is null and coalesce(p.comissao_afiliado_pct, 0) > 0
+   and p.status in ('confirmado','em_separacao','enviado','entregue') and p.confirmado_em < '2026-11-20';
+
 commit;

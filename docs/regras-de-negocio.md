@@ -24,8 +24,8 @@
 ### 2.1 Fechamento do mês (Shopping → Fechamento do mês)
 No fim do mês cada loja repassa ao shopping:
 **aluguel** + **taxa do shopping** (3% / 1,5% por forma) + **comissão dos guias** que vieram no mês
-(o shopping paga o guia na hora da visita e a loja reembolsa no fechamento)
-**−** as **inadimplências que o shopping cobriu** para a loja no mês (abatidas do repasse).
+(o shopping paga o guia na hora da visita e a loja reembolsa no fechamento).
+A inadimplência coberta **não** entra no fechamento da loja: o shopping paga a loja na hora e recupera do guia.
 O shopping clica em **Cobrar** (congela os valores e abre o WhatsApp com o extrato), depois em **Recebido**.
 **Reabrir** desfaz e recalcula. A loja acompanha em **Financeiro → Fechamento**.
 
@@ -37,7 +37,11 @@ que vencem 30, 60 e 90 dias depois da confirmação. A tela de condições monta
 ## 3. Garantia de inadimplência
 
 0. **Cheque e boleto só com guia.** Quem paga a inadimplência no fim é o **guia**: o shopping paga a loja
-   (fluxo de caixa) e **desconta do guia na próxima visita** (Shopping → Afiliados → "Descontar do guia").
+   (fluxo de caixa) e **desconta do guia na próxima visita**. Toda inadimplência coberta fica registrada como
+   desconto pendente do guia e aparece sozinha no **Acerto da visita** (Shopping → Afiliados):
+   comissões pendentes − inadimplências = valor a pagar ao guia (se der negativo, o guia deve a diferença).
+   O acerto pode ser desfeito. Os percentuais (taxa por forma, % do guia, aluguel) ficam em
+   **Shopping → Taxas e percentuais**.
    Por isso, lojista **sem guia** (sem afiliado vinculado e sem guia marcado na venda de balcão)
    **não pode** comprar em cheque nem boleto — o banco recusa o pedido e as telas escondem a opção.
 

@@ -267,7 +267,7 @@ SM.rota('f/financeiro', async (tela, _p, busca) => {
   }
 
   /* ---------- Comissões ---------- */
-  /* ---------- Fechamento com o shopping (aluguel + taxa por forma + guias − garantias) ---------- */
+  /* ---------- Fechamento com o shopping (aluguel + taxa por forma + guias) ---------- */
   else if (aba === 'fechamento') {
     const ini = (m) => `${m}-01`;
     const [apAnt, apAtual, historico] = await Promise.all([
@@ -282,10 +282,9 @@ SM.rota('f/financeiro', async (tela, _p, busca) => {
       const sit = a.status === 'pago' ? '<span class="st pago">Pago</span>' : a.status ? '<span class="st pendente">Cobrado</span>' : parcial ? '<span class="st novo">Parcial</span>' : '<span class="st novo">A fechar</span>';
       return `<div class="linha-flex"><h2 style="margin:0">${SM.mesCurto(m)}</h2><span class="espaco"></span>${sit}</div>
         ${SM.linhaInfo('Aluguel', SM.reais(a.aluguel))}
-        ${SM.linhaInfo(`Taxa 3% • cheque/boleto (${SM.compacto(a.vendas_risco)})`, SM.reais(n(a.vendas_risco) * 0.03))}
-        ${SM.linhaInfo(`Taxa 1,5% • demais formas (${SM.compacto(a.vendas_outras)})`, SM.reais(n(a.comissao_shopping) - n(a.vendas_risco) * 0.03))}
+        ${SM.linhaInfo(`Taxa cheque/boleto (sobre ${SM.compacto(a.vendas_risco)})`, SM.reais(a.comissao_risco))}
+        ${SM.linhaInfo(`Taxa demais formas (sobre ${SM.compacto(a.vendas_outras)})`, SM.reais(a.comissao_outras))}
         ${SM.linhaInfo('Comissão dos guias (paga pelo shopping)', SM.reais(a.comissao_guias))}
-        ${n(a.garantias) ? SM.linhaInfo('(−) Calotes que o shopping cobriu', `<span class="texto-ok">− ${SM.reais(a.garantias)}</span>`) : ''}
         <div class="linha-total" style="font-size:1.08rem;border-top:1px solid var(--linha);padding-top:.6rem;margin-top:.4rem"><b>${parcial ? 'Até agora' : 'Total a repassar'}</b><b>${SM.reais(total)}</b></div>
         ${a.pago_em ? `<p class="nota">Pago em ${SM.data(a.pago_em)}.</p>` : ''}`;
     };
@@ -298,15 +297,15 @@ SM.rota('f/financeiro', async (tela, _p, busca) => {
             <div><span class="passo-n">1</span><span><b>Aluguel</b> fixo do mês.</span></div>
             <div><span class="passo-n">2</span><span><b>Taxa do shopping:</b> 3% nas vendas em cheque e boleto e 1,5% em Pix, cartão, dinheiro e demais.</span></div>
             <div><span class="passo-n">3</span><span><b>Guias:</b> o shopping paga o guia na visita e você repassa no fechamento.</span></div>
-            <div><span class="passo-n">4</span><span><b>Calotes</b> cobertos pelo shopping já vêm abatidos.</span></div>
+            <div><span class="passo-n">4</span><span><b>Calotes</b> cobertos: o shopping paga você na hora e cobra do guia. Não entram aqui.</span></div>
           </div></div>
         <div class="cartao c12"><h2>Vendas e taxa do shopping por mês</h2><div id="g-com"></div></div>
       </div>
-      <div class="cartao tabela-premium rolagem mt"><h2>Fechamentos anteriores</h2><table class="tabela compacta"><thead><tr><th>Mês</th><th class="num">Aluguel</th><th class="num">Taxa shopping</th><th class="num">Guias</th><th class="num">(−) Garantias</th><th class="num">Total</th><th>Situação</th></tr></thead><tbody>
+      <div class="cartao tabela-premium rolagem mt"><h2>Fechamentos anteriores</h2><table class="tabela compacta"><thead><tr><th>Mês</th><th class="num">Aluguel</th><th class="num">Taxa shopping</th><th class="num">Guias</th><th class="num">Total</th><th>Situação</th></tr></thead><tbody>
         ${historico.map((h) => `<tr><td data-ordem="${h.competencia}"><b>${SM.mesCurto(h.competencia.slice(0, 7))}</b></td><td class="num">${SM.reais(h.aluguel)}</td><td class="num">${SM.reais(h.comissao_shopping)}</td>
-          <td class="num">${SM.reais(h.comissao_guias)}</td><td class="num">${n(h.garantias) ? `− ${SM.reais(h.garantias)}` : '—'}</td><td class="num"><b>${SM.reais(h.total)}</b></td>
+          <td class="num">${SM.reais(h.comissao_guias)}</td><td class="num"><b>${SM.reais(h.total)}</b></td>
           <td>${h.status === 'pago' ? `<span class="st pago">Pago</span><span class="sub">${SM.data(h.pago_em)}</span>` : '<span class="st pendente">Cobrado</span>'}</td></tr>`).join('')
-          || '<tr><td colspan="7" class="vazio">O shopping ainda não fechou nenhum mês com você.</td></tr>'}
+          || '<tr><td colspan="6" class="vazio">O shopping ainda não fechou nenhum mês com você.</td></tr>'}
       </tbody></table></div>`;
     const ord = comissoes.slice().reverse();
     const desenhar = () => SM.g.barras(SM.$('#g-com'), ord.map((c) => ({ rotulo: SM.mesCurto(c.competencia.slice(0, 7)), a: Number(c.vendas) - Number(c.comissao), b: Number(c.comissao) })),

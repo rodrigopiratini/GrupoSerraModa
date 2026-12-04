@@ -226,6 +226,7 @@ SM.icones = {
   credito: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4',
   comissoes: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
   fechamento: 'M8 2v4M16 2v4M3 8h18M3 4h18v17H3zM8 14l3 3 5-6',
+  taxas: 'M19 5 5 19M7.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM16.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
 };
 SM.svgIcone = (nome) => `<svg viewBox="0 0 24 24"><path d="${SM.icones[nome] || SM.icones.inicio}"/></svg>`;
 
@@ -237,7 +238,7 @@ SM.portais = {
            ['clientes', 'Clientes'], ['financeiro', 'Financeiro'], ['marketing', 'Marketing'], ['loja', 'Minha loja']] },
   admin: { nome: 'Shopping', sub: 'Gestão do shopping', prefixo: 'a/', inicio: 'painel',
     menu: [['painel', 'Painel'], ['credito', 'Crédito e liberação', 'Crédito'], ['lojistas', 'Lojistas'], ['fornecedores', 'Fornecedores', 'Marcas'],
-           ['afiliados', 'Afiliados'], ['marketing', 'Marketing'], ['comissoes', 'Comissões'], ['fechamento', 'Fechamento do mês', 'Fechamento']] },
+           ['afiliados', 'Afiliados'], ['marketing', 'Marketing'], ['comissoes', 'Comissões'], ['fechamento', 'Fechamento do mês', 'Fechamento'], ['taxas', 'Taxas e percentuais', 'Taxas']] },
 };
 
 // Quais portais esta pessoa pode usar

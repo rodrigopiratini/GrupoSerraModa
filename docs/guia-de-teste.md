@@ -257,7 +257,9 @@ Marque ✅ ou ❌ em cada item. Se algo der errado, tire um print e me mande diz
    Marque um guia na venda e o botão libera.
 3. **Shopping → Fechamento do mês:** abra o mês passado, clique numa loja para ver o extrato, clique em **Cobrar**
    (abre o WhatsApp), depois em **Recebido**. Use **Reabrir** para voltar.
-4. **Shopping → Afiliados:** em "Descontar do guia na próxima visita", clique em **Descontei**.
+4. **Shopping → Afiliados → Acerto da visita do guia:** abra o Paulo Guia: R$ 961,50 de comissões − R$ 558,80 de
+   inadimplência = R$ 402,70. Clique em **Registrar acerto** (e depois **Desfazer**, se quiser repetir).
+7. **Shopping → Taxas e percentuais:** altere a taxa de uma forma, a % de um guia ou o aluguel de uma loja.
 5. **Fornecedor → Financeiro → Fechamento:** a loja vê a conta do mês passado, a parcial do mês e o histórico.
 6. **Shopping → Fornecedores → (marca) → Comercial:** altere o **Aluguel mensal**.
 

@@ -59,7 +59,9 @@ SM.janelaForma = (forma = null, fornecedor = null) => new Promise((resolve) => {
         <label class="check"><input type="checkbox" name="garantia" ${f.garantia ? 'checked' : ''}> O shopping garante esta forma em caso de inadimplência</label></div>
       <div class="campo"><label>Liberação pelo shopping</label><select name="aprovacao">
         ${Object.entries(SM.regrasForma).map(([k, [n]]) => `<option value="${k}" ${k === f.aprovacao ? 'selected' : ''}>${n}</option>`).join('')}</select>
-        <span class="pequeno suave">Só vale para formas com garantia.</span></div>` : ''}
+        <span class="pequeno suave">Só vale para formas com garantia.</span></div>
+      <div class="campo"><label>Taxa do shopping (%)</label><input name="taxa" type="number" step="0.5" min="0" max="20" value="${forma ? Number(f.comissao_pct ?? (f.garantia ? 3 : 1.5)) : ''}" placeholder="vazio = 3% com garantia, 1,5% sem">
+        <span class="pequeno suave">Cobrada da loja no fechamento do mês.</span></div>` : ''}
     <div class="linha-flex"><span class="espaco"></span><button type="button" class="botao secundario" data-fechar>Cancelar</button>
       <button class="botao">${forma ? 'Salvar' : 'Criar forma'}</button></div></form>`;
   document.body.appendChild(fundo);
@@ -76,6 +78,7 @@ SM.janelaForma = (forma = null, fornecedor = null) => new Promise((resolve) => {
     SM.ocupado(SM.$('button:not([type])', fundo), async () => {
       try {
         const cod = await SM.q(SM.db.rpc('salvar_forma_pagamento', { p_dados: dados }));
+        if (admin && d.taxa !== '' && d.taxa !== undefined) await SM.q(SM.db.rpc('salvar_taxa_forma', { p_codigo: cod, p_pct: Number(d.taxa) }));
         await SM.carregarFormas();
         SM.aviso(forma ? 'Forma de pagamento salva!' : `“${d.nome}” criada!`, 'ok');
         fechar(cod);
